@@ -229,22 +229,106 @@
   .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap;}
   .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
 
-  /* ---------- Stepper ---------- */
-  .stepper{display:flex;align-items:flex-start;overflow-x:visible;padding:4px 2px 8px 2px;gap:0;}
-  .step{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0px;position:relative;}
-  .step .circle{
-    width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-    font-size:12.5px;font-weight:700;border:2px solid var(--border);background:#fff;color:var(--ink-soft);z-index:1;
-  }
-  .step .line{position:absolute;top:15px;left:50%;width:100%;height:2px;background:var(--border);z-index:0;}
-  .step:first-child .line{display:none;}
-  .step .lbl{font-size:11.5px;margin-top:8px;text-align:center;color:var(--ink-soft);font-weight:600;line-height:1.3;padding:0 4px; white-space: nowrap;}
-  .step.completed .circle{background:var(--primary-darker);border-color:var(--primary-darker);color:#fff;}
-  .step.completed .line{background:var(--primary-darker);}
-  .step:last-child .line{display:none;}
-  .step.current .circle{background:#fff;border-color:var(--primary-darker);color:var(--primary-darker);box-shadow:0 0 0 4px rgba(76,62,117,0.14);}
-  .step.current .lbl{color:var(--primary-darker);}
-  .step.completed .lbl{color:var(--ink);}
+
+/* ---------- Stepper ---------- */
+.stepper {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    overflow-x: visible;
+    padding: 4px 2px 8px 2px;
+    gap: 0;
+}
+
+.step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    position: relative;
+}
+
+/* Lingkaran nomor */
+.step .circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    border: 2px solid var(--border);
+    background: #fff;
+    color: var(--ink-soft);
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+}
+
+/* Garis penghubung */
+.step .line {
+    position: absolute;
+    top: 14px;
+    left: -50%;
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+}
+
+.step:first-child .line {
+    display: none;
+}
+
+/* Label tahap */
+.step .lbl {
+    font-size: 11.5px;
+    margin-top: 8px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 0 4px;
+    white-space: nowrap;
+}
+
+/* Tahap selesai */
+.step.completed .circle {
+    background: var(--primary-darker);
+    border-color: var(--primary-darker);
+    color: #fff;
+}
+
+.step.completed .line {
+    background: var(--primary-darker);
+}
+
+.step.completed .lbl {
+    color: var(--ink);
+}
+
+/* Tahap aktif */
+.step.current .circle {
+    background: #fff;
+    border-color: var(--primary-darker);
+    color: var(--primary-darker);
+    box-shadow: 0 0 0 4px rgba(76, 62, 117, 0.14);
+}
+
+.step.current .line {
+    background: var(--primary-darker);
+}
+
+.step.current .lbl {
+    color: var(--primary-darker);
+}
+
+/* Tahap terakhir tidak perlu garis setelahnya */
+/* .step:last-child .line {
+    display: none;
+} */
 
   /* ---------- Timeline (histori & alur) ---------- */
   .timeline{list-style:none;margin:0;padding:0;}
