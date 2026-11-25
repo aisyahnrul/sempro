@@ -1,270 +1,129 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="h-full scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>@yield('title', 'SIPOLAR')</title>
-
+    <meta name="theme-color" content="#302258">
+    <title>@yield('title', 'SIPOLAR') · SIPOLAR</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="{{ asset('css/sempro.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body class="min-h-screen bg-[#F7F7FC] font-sans text-slate-800 antialiased selection:bg-violet-200 selection:text-violet-950">
 @php
     $user = auth()->user();
     $role = $user->role;
-
-    if ($role === 'mahasiswa') {
-        $displayName = optional($user->mahasiswa)->nama ?? $user->username;
-        $roleLabel = 'Mahasiswa';
-        $homeRoute = route('mahasiswa.dashboard');
-    } elseif ($role === 'dosen') {
-        $displayName = optional($user->dosen)->nama ?? $user->username;
-        $roleLabel = 'Dosen Pembimbing';
-        $homeRoute = route('dosen.dashboard');
-    } else {
-        $displayName = 'Prodi';
-        $roleLabel = 'Pengelola Sistem';
-        $homeRoute = route('admin.dashboard');
-    }
-
-    $initial = strtoupper(mb_substr($displayName, 0, 1));
+    $isAdmin = $role === 'admin';
+    $displayName = $role === 'mahasiswa' ? ($user->mahasiswa?->nama ?? $user->username)
+        : ($role === 'dosen' ? ($user->dosen?->nama ?? $user->username) : 'Tim Program Studi');
+    $roleLabel = $isAdmin ? 'Prodi' : ($role === 'dosen' ? 'Dosen Pembimbing' : 'Mahasiswa');
+    $homeRoute = $isAdmin ? route('admin.dashboard') : ($role === 'dosen' ? route('dosen.dashboard') : route('mahasiswa.dashboard'));
+    $initial = mb_strtoupper(mb_substr($displayName, 0, 1));
+    $navItems = $isAdmin ? [
+        ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'home'],
+        ['Monitoring Pengajuan', 'admin.monitoring.index', 'admin.monitoring.*', 'clipboard'],
+        ['Dosen Pembimbing', 'admin.bimbingan.index', 'admin.bimbingan.index|admin.bimbingan.detail|admin.bimbingan.dosen_detail|admin.bimbingan.ganti*', 'users'],
+        ['Pengajuan Ganti Dosen', 'admin.bimbingan.pengajuan_ganti', 'admin.bimbingan.pengajuan_ganti*', 'repeat'],
+        ['Kelola Pengguna', 'admin.mahasiswa.index', 'admin.mahasiswa.*|admin.dosen.*', 'people'],
+        ['Penjadwalan Sempro', 'admin.jadwal.index', 'admin.jadwal.*', 'calendar'],
+    ] : ($role === 'dosen' ? [
+        ['Dashboard', 'dosen.dashboard', 'dosen.dashboard', 'home'],
+        ['Mahasiswa Bimbingan', 'dosen.bimbingan.index', 'dosen.bimbingan.*|dosen.review.*', 'users'],
+    ] : [
+        ['Dashboard', 'mahasiswa.dashboard', 'mahasiswa.dashboard', 'home'],
+        ['Status Pengajuan', 'mahasiswa.proposal.index', 'mahasiswa.proposal.index', 'clipboard'],
+        ['Ajukan Proposal', 'mahasiswa.proposal.create', 'mahasiswa.proposal.create', 'plus'],
+        ['Komentar & Revisi', 'mahasiswa.proposal.revisi', 'mahasiswa.proposal.revisi', 'message'],
+        ['Jadwal Sempro', 'mahasiswa.jadwal.index', 'mahasiswa.jadwal.*', 'calendar'],
+        ['Ganti Pembimbing', 'mahasiswa.bimbingan-ganti.create', 'mahasiswa.bimbingan-ganti.*', 'repeat'],
+    ]);
 @endphp
-
-<div class="app-shell">
-    <aside class="sidebar">
-        <a href="{{ $homeRoute }}" class="sidebar-brand">
-            <div class="mark">
-                <img src="{{ asset('images/sempro-logo.png') }}" alt="Logo SEMPRO">
-            </div>
-            <span>SIPOLAR</span>
-        </a>
-
-        <div class="role-chip">
-            <b>{{ $displayName }}</b>
-            {{ $roleLabel }}
+<div class="relative min-h-screen lg:pl-[250px]">
+    <div data-sidebar-overlay class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-[2px] lg:hidden"></div>
+    <aside id="sipolar-sidebar" class="fixed inset-y-0 left-0 z-50 flex w-[250px] -translate-x-full flex-col overflow-hidden bg-[#292044] text-white shadow-2xl transition-transform duration-300 lg:translate-x-0" aria-label="Navigasi utama">
+        <div class="pointer-events-none absolute -left-28 top-0 h-64 w-64 rounded-full bg-violet-600/25 blur-[75px]"></div>
+        <div class="pointer-events-none absolute -right-24 bottom-36 h-52 w-52 rounded-full bg-fuchsia-500/10 blur-[70px]"></div>
+        <div class="relative flex items-center justify-between px-5 pb-4 pt-5">
+            <a href="{{ $homeRoute }}" class="flex items-center gap-3" aria-label="SIPOLAR, kembali ke dashboard">
+                <span class="flex size-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 shadow-inner">
+                    <svg class="size-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5 12 2l8 3.5V12c0 5-3.4 8.1-8 10-4.6-1.9-8-5-8-10V5.5Z"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+                </span>
+                <span class="leading-tight"><strong class="block text-xl font-extrabold tracking-[.025em]">SIPOLAR</strong><span class="text-[10px] font-semibold uppercase tracking-[.2em] text-violet-200/75">Seminar Proposal</span></span>
+            </a>
+            <button type="button" data-sidebar-close aria-label="Tutup navigasi" class="rounded-xl p-2 text-violet-100 hover:bg-white/10 lg:hidden"><svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
-
-        <ul class="nav-list">
-            @if ($role === 'admin')
-                <li>
-                    <a class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
-                        <span class="nav-symbol">⌂</span>
-                        Dashboard
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('admin.monitoring.*') ? 'active' : '' }}" href="{{ route('admin.monitoring.index') }}">
-                        <span class="nav-symbol">◫</span>
-                        Monitoring Pengajuan
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs(    'admin.bimbingan.index','admin.bimbingan.detail','admin.bimbingan.dosen_detail','admin.bimbingan.ganti','admin.bimbingan.ganti.store') ? 'active' : '' }}" href="{{ route('admin.bimbingan.index') }}">
-                        <span class="nav-symbol">◌</span>
-                        Dosen Pembimbing
-                    </a>
-                </li>
-                <li>
-                    
-                    <a class="nav-item {{ request()->routeIs('admin.bimbingan.pengajuan_ganti') ? 'active' : '' }}"href="{{ route('admin.bimbingan.pengajuan_ganti') }}">
-                        <span class="nav-symbol">↻</span>
-                        Pengajuan Ganti Dosen
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('admin.mahasiswa.*', 'admin.dosen.*') ? 'active' : '' }}" href="{{ route('admin.mahasiswa.index') }}">
-                        <span class="nav-symbol">▣</span>
-                        Kelola Mahasiswa &amp; Dosen
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('admin.jadwal.*') ? 'active' : '' }}" href="{{ route('admin.jadwal.index') }}">
-                        <span class="nav-symbol">◷</span>
-                        Penjadwalan Sempro
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('password.*') ? 'active' : '' }}"
-                    href="{{ route('password.edit') }}">
-                        <span class="nav-symbol">⌘</span>
-                        Ubah Password
-                    </a>
-                </li>
-            @elseif ($role === 'dosen')
-                <li>
-                    <a class="nav-item {{ request()->routeIs('dosen.dashboard') ? 'active' : '' }}" href="{{ route('dosen.dashboard') }}">
-                        <span class="nav-symbol">⌂</span>
-                        Dashboard
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('dosen.bimbingan.*', 'dosen.review.*') ? 'active' : '' }}" href="{{ route('dosen.bimbingan.index') }}">
-                        <span class="nav-symbol">♙</span>
-                        Mahasiswa Bimbingan
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('password.*') ? 'active' : '' }}"
-                    href="{{ route('password.edit') }}">
-                        <span class="nav-symbol">⌘</span>
-                        Ubah Password
-                    </a>
-                </li>
-            @else
-                <li>
-                    <a class="nav-item {{ request()->routeIs('mahasiswa.dashboard') ? 'active' : '' }}" href="{{ route('mahasiswa.dashboard') }}">
-                        <span class="nav-symbol">⌂</span>
-                        Dashboard
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('mahasiswa.proposal.index') ? 'active' : '' }}" href="{{ route('mahasiswa.proposal.index') }}">
-                        <span class="nav-symbol">◉</span>
-                        Status Pengajuan
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('mahasiswa.proposal.create') ? 'active' : '' }}" href="{{ route('mahasiswa.proposal.create') }}">
-                        <span class="nav-symbol">＋</span>
-                        Ajukan Proposal
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('mahasiswa.proposal.revisi') ? 'active' : '' }}" href="{{ route('mahasiswa.proposal.revisi') }}">
-                        <span class="nav-symbol">↻</span>
-                        Komentar &amp; Revisi
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('mahasiswa.jadwal.*') ? 'active' : '' }}" href="{{ route('mahasiswa.jadwal.index') }}">
-                        <span class="nav-symbol">◷</span>
-                        Jadwal Sempro
-                    </a>
-                </li>
-                <li>
-                        <a class="nav-item {{ request()->routeIs('mahasiswa.bimbingan-ganti.*') ? 'active' : '' }}"
-                            href="{{ route('mahasiswa.bimbingan-ganti.create') }}">
-                            <span class="nav-symbol">⁜</span>
-                            Ganti Dosen Pembimbing
-                        </a>
-                </li>
-                <li>
-                    <a class="nav-item {{ request()->routeIs('password.*') ? 'active' : '' }}"
-                    href="{{ route('password.edit') }}">
-                        <span class="nav-symbol">⌘</span>
-                        Ubah Password
-                    </a>
-                </li>
-            @endif
-        </ul>
-
-        <div class="sidebar-foot">
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit">
-                    <span class="nav-symbol">↪</span>
-                    Keluar
+        <div class="relative mx-3 mb-3 rounded-2xl border border-white/10 bg-white/[.08] p-3">
+            <div class="flex items-center gap-3">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#A996ED] text-base font-extrabold text-[#292044]">{{ $initial }}</span>
+                <div class="min-w-0"><div class="truncate text-sm font-bold">{{ $displayName }}</div><div class="mt-0.5 text-[11px] text-violet-200">{{ $roleLabel }}</div></div>
+            </div>
+        </div>
+        <nav class="relative min-h-0 flex-1 space-y-0.5 overflow-y-auto no-scrollbar px-2.5 pb-2 lg:overflow-y-visible" aria-label="Menu SIPOLAR">
+            <p class="mb-3 px-4 text-[10px] font-extrabold uppercase tracking-[.2em] text-violet-200/60">Menu Utama</p>
+            @foreach($navItems as [$label, $routeName, $patterns, $icon])
+                @php $active = collect(explode('|', $patterns))->contains(fn($pattern) => request()->routeIs($pattern)); @endphp
+                <a href="{{ route($routeName) }}" @if($active) aria-current="page" @endif class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[12px] font-semibold transition-all duration-200 {{ $active ? 'bg-white text-[#312353] shadow-[0_8px_24px_-12px_rgba(0,0,0,.4)]' : 'text-violet-100/80 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="size-[19px] shrink-0 {{ $active ? 'text-violet-700' : 'text-violet-200/75 group-hover:text-white' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        @switch($icon)
+                            @case('home')<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z"/>@break
+                            @case('clipboard')<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>@break
+                            @case('users')<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m0 4a5 5 0 0 1 4 5"/>@break
+                            @case('people')<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M5 17a4 4 0 0 1 8 0m3-8h2m-2 4h2m-2 4h2"/>@break
+                            @case('calendar')<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3"/>@break
+                            @case('plus')<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v10m-5-5h10"/>@break
+                            @case('message')<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l1.8-4.3A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 11h7M9 14h4"/>@break
+                            @case('repeat')<path d="M7 7h11l-3-3m3 3-3 3M17 17H6l3-3m-3 3 3 3"/>@break
+                        @endswitch
+                    </svg>
+                    <span class="min-w-0">{{ $label }}</span>
+                    @if($active)<span class="ml-auto size-1.5 rounded-full bg-violet-600"></span>@endif
+                </a>
+            @endforeach
+            <p class="mb-3 mt-4 px-4 text-[10px] font-extrabold uppercase tracking-[.2em] text-violet-200/60">Akun</p>
+            <a href="{{ route('password.edit') }}" class="group flex items-center gap-3 rounded-xl px-4 py-3 text-[13px] font-semibold transition-colors {{ request()->routeIs('password.*') ? 'bg-white text-[#312353]' : 'text-violet-100/80 hover:bg-white/10 hover:text-white' }}">
+                <svg class="size-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>Ubah Password
+            </a>
+        </nav>
+        <div class="relative border-t border-white/10 px-3 py-3">
+            <form method="POST" action="{{ route('logout') }}">@csrf
+                <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[13px] font-semibold text-violet-100 transition-colors hover:bg-rose-400/10 hover:text-rose-100">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m8-9h7a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-7"/></svg>Keluar dari sistem
                 </button>
             </form>
         </div>
     </aside>
 
-    <div class="main">
-        <div class="topbar">
-            <div>
-                <h2>@yield('page-title', 'SEMPRO')</h2>
-                <div class="sub">@yield('page-subtitle')</div>
-            </div>
-
-            <!-- <div class="user-chip">
-                <div class="avatar">{{ $initial }}</div>
-                <div class="who">
-                    <b>{{ $displayName }}</b>
-                    {{ $roleLabel }}
+    <div class="min-h-screen">
+        <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
+            <div class="mx-auto flex min-h-[62px] max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+                <div class="flex min-w-0 items-center gap-3">
+                    <button type="button" data-sidebar-open aria-label="Buka menu" aria-controls="sipolar-sidebar" aria-expanded="false" class="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"><svg class="size-5" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+                    <div class="min-w-0"><div class="hidden text-[10px] font-bold uppercase tracking-[.15em] text-violet-500 sm:block">Workspace / {{ $roleLabel }}</div><div class="truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">{{ $roleLabel}}</div></div>
                 </div>
-            </div> -->
-        </div>
-
-        <main class="content">
-            <div class="view">
-                @if (session('success'))
-                    <div class="alert alert-success">{{ session('success') }}</div>
+                <div class="flex items-center gap-3">
+                    <span class="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 md:inline-flex">{{ now()->format('d M Y') }}</span>
+                    <div class="flex size-10 items-center justify-center rounded-xl bg-violet-100 text-sm font-extrabold text-violet-800" title="{{ $displayName }}">{{ $initial }}</div>
+                </div>
+            </div>
+        </header>
+        <main class="mx-auto max-w-[1600px] px-5 pb-10 pt-5 sm:px-8 lg:px-8 lg:pt-6">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div><h1 class="text-[clamp(1.55rem,2.5vw,2rem)] font-extrabold tracking-tight text-[#2E254B]">@yield('page-title', 'Dashboard')</h1><p class="mt-1.5 text-sm text-slate-500">@yield('page-subtitle', 'Kelola pengajuan seminar proposal dengan lebih terarah.')</p></div>
+            </div>
+            <div class="space-y-6">
+                @if(session('success'))
+                    <div data-flash role="status" class="flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-800"><span>✓ &nbsp; {{ session('success') }}</span><button type="button" data-dismiss-flash class="rounded-lg px-2 hover:bg-emerald-100" aria-label="Tutup notifikasi">×</button></div>
                 @endif
-
-                @if (session('error'))
-                    <div class="alert alert-error">{{ session('error') }}</div>
+                @if(session('error'))
+                    <div data-flash role="alert" class="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-semibold text-rose-800"><span>! &nbsp; {{ session('error') }}</span><button type="button" data-dismiss-flash class="rounded-lg px-2 hover:bg-rose-100" aria-label="Tutup notifikasi">×</button></div>
                 @endif
-
                 @yield('content')
             </div>
+            <footer class="mt-10 flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-6 text-[11px] font-medium text-slate-400"><span>© {{ date('Y') }} SIPOLAR</span><span>Sistem Pengajuan Proposal Seminar Proposal</span></footer>
         </main>
     </div>
 </div>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('input[required], select[required], textarea[required]').forEach(function (field) {
-        if (field.type === 'hidden') {
-            return;
-        }
-
-        const fieldId = field.id;
-
-        if (!fieldId) {
-            return;
-        }
-
-        const label = document.querySelector(`label[for="${fieldId}"]`);
-
-        if (!label || label.querySelector('.required')) {
-            return;
-        }
-
-        const star = document.createElement('span');
-        star.className = 'required';
-        star.textContent = ' *';
-
-        label.appendChild(star);
-    });
-});
-</script>
+@stack('scripts')
 </body>
-<script>
-document.querySelectorAll('input[type="password"]').forEach(function(input) {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'password-field';
-
-    input.parentNode.insertBefore(wrapper, input);
-    wrapper.appendChild(input);
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'password-toggle';
-    button.setAttribute('aria-label', 'Tampilkan password');
-
-    button.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="1.8"
-             stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
-            <circle cx="12" cy="12" r="2.5"/>
-        </svg>
-    `;
-
-    button.addEventListener('click', function() {
-        const isPassword = input.type === 'password';
-
-        input.type = isPassword ? 'text' : 'password';
-        button.setAttribute(
-            'aria-label',
-            isPassword ? 'Sembunyikan password' : 'Tampilkan password'
-        );
-    });
-
-    wrapper.appendChild(button);
-});
-</script>
 </html>

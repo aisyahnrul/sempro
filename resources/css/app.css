@@ -1,12 +1,47 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source "../**/*.blade.php";
-@source "../**/*.js";
-@source "../**/*.vue";
+@source "../views/**/*.blade.php";
+@source "../js/**/*.js";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #f6f4ff;
+  --color-brand-100: #ece8fb;
+  --color-brand-500: #8b71d9;
+  --color-brand-600: #7255c7;
+  --color-brand-700: #5e42b0;
+  --color-brand-900: #302258;
+}
+
+
+/* Sidebar: aktifkan scroll jika layar terlalu pendek */
+@media (min-width: 1024px) and (max-height: 720px) {
+    #sipolar-sidebar nav {
+        overflow-y: auto;
+    }
+}
+
+/* Hero: jangan potong konten ketika layar pendek */
+@media (min-width: 1024px) and (max-height: 700px) {
+    #landing-hero {
+        height: auto;
+        min-height: calc(100svh - 72px);
+        overflow: visible;
+    }
+}
+
+/* Menghormati pengaturan aksesibilitas pengguna */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;  /* IE dan Edge lama */
+    scrollbar-width: none;     /* Firefox */
 }

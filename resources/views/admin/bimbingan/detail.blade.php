@@ -1,222 +1,27 @@
 @extends('layouts.app')
-
-@section('title', 'Detail Mahasiswa')
-@section('page-title', 'Detail Mahasiswa')
-@section('page-subtitle', 'Sistem Pengajuan Proposal SEMPRO')
-
+@section('title','Detail Mahasiswa')
+@section('page-title','Penetapan Pembimbing')
+@section('page-subtitle','Lihat informasi mahasiswa dan kelola dosen pembimbingnya.')
 @section('content')
-
-<div class="card" style="max-width:760px;">
-    <div class="card-head">
-        <div>
-            <h3>Data Mahasiswa</h3>
-            <p style="margin:4px 0 0;">
-                Tentukan dosen pembimbing untuk mahasiswa ini.
-            </p>
-        </div>
+<div class="max-w-[860px] space-y-5">
+    <div class="rounded-[24px] border border-slate-200 bg-white p-6 shadow-sm sm:p-7"><div class="mb-5 flex items-center justify-between gap-3 border-b border-slate-100 pb-5"><h3 class="text-lg font-extrabold text-slate-900">Informasi mahasiswa</h3><span class="rounded-full bg-violet-100 px-3 py-1.5 text-[11px] font-bold text-violet-700">Mahasiswa</span></div>
+        <div class="grid gap-4 sm:grid-cols-2"><div class="rounded-2xl bg-slate-50 p-4"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Nama</p><p class="mt-2 text-sm font-extrabold text-slate-900">{{ $mahasiswa->nama }}</p></div><div class="rounded-2xl bg-slate-50 p-4"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">NIM</p><p class="mt-2 text-sm font-extrabold text-slate-900">{{ $mahasiswa->nim }}</p></div></div>
     </div>
-
-    <div class="kv">
-        <span class="k">Nama</span>
-        <span class="v">{{ $mahasiswa->nama }}</span>
-    </div>
-
-    <div class="kv">
-        <span class="k">NIM</span>
-        <span class="v">{{ $mahasiswa->nim }}</span>
+    <div class="rounded-[24px] border border-slate-200 bg-white p-6 shadow-sm sm:p-7"><div class="mb-6 border-b border-slate-100 pb-5"><h3 class="text-lg font-extrabold text-slate-900">Dosen pembimbing</h3><p class="mt-1 text-sm text-slate-500">Penugasan utama mahasiswa dalam proses pengajuan proposal.</p></div>
+        @if($mahasiswa->bimbingan->isNotEmpty())
+            @php $bimbingan=$mahasiswa->bimbingan->first(); @endphp
+            <div class="flex flex-wrap items-center gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5"><span class="flex size-12 items-center justify-center rounded-2xl bg-white text-lg font-extrabold text-emerald-700">{{ mb_strtoupper(mb_substr($bimbingan->dosen->nama,0,1)) }}</span><div><p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Pembimbing aktif</p><h4 class="mt-1 text-sm font-extrabold text-slate-900">{{ $bimbingan->dosen->nama }}</h4><p class="mt-1 text-xs text-slate-500">NIP {{ $bimbingan->dosen->nip }}</p></div></div>
+            <div class="mt-6 flex flex-wrap gap-3"><a href="{{ route('admin.bimbingan.ganti',$mahasiswa->id_mhs) }}" class="rounded-xl bg-violet-700 px-5 py-3 text-xs font-extrabold text-white transition hover:bg-violet-800">Ganti dosen pembimbing ↗</a><a href="{{ route('admin.bimbingan.index') }}" class="rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50">Kembali</a></div>
+        @else
+            @if($errors->any())<div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+            <form method="POST" action="{{ route('admin.bimbingan.store') }}">@csrf
+                <input type="hidden" name="id_mhs" value="{{ $mahasiswa->id_mhs }}">
+                <div class="space-y-2"><label for="dosenSearch" class="block text-xs font-bold uppercase tracking-widest text-slate-600">Pilih dosen <span class="text-rose-500">*</span></label>
+                    <div data-searchable-select class="relative"><input id="dosenSearch" data-select-search type="search" autocomplete="off" aria-expanded="false" aria-controls="dosenOptions" placeholder="Cari nama atau NIP dosen..." class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"><input type="hidden" name="id_dosen" data-select-value value="{{ old('id_dosen') }}"><div id="dosenOptions" data-select-options class="absolute z-30 mt-2 hidden max-h-64 w-full overflow-y-auto rounded-2xl border border-violet-200 bg-white p-2 shadow-2xl">@foreach($dosen as $dsn)<button type="button" data-option-id="{{ $dsn->id_dosen }}" data-option-search="{{ mb_strtolower($dsn->nama.' '.$dsn->nip) }}" data-option-label="{{ $dsn->nama }}" class="flex w-full flex-col gap-1 rounded-xl px-4 py-3 text-left hover:bg-violet-50"><strong class="text-sm text-slate-900">{{ $dsn->nama }}</strong><span class="text-xs text-slate-500">NIP {{ $dsn->nip }}</span></button>@endforeach<div data-select-empty class="hidden px-4 py-3 text-xs text-slate-500">Dosen tidak ditemukan.</div></div></div>
+                    <p class="text-xs leading-6 text-slate-500">Ketuk salah satu hasil pencarian agar pilihan tersimpan.</p></div>
+                <div class="mt-6 flex flex-wrap gap-3"><button type="submit" class="rounded-xl bg-violet-700 px-6 py-3 text-xs font-extrabold text-white hover:bg-violet-800">Pilih pembimbing</button><a href="{{ route('admin.bimbingan.index') }}" class="rounded-xl border border-slate-200 px-6 py-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50">Batal</a></div>
+            </form>
+        @endif
     </div>
 </div>
-
-<div class="card" style="max-width:760px;">
-    <div class="card-head">
-        <h3>Dosen Pembimbing</h3>
-    </div>
-
-    @if ($mahasiswa->bimbingan->isNotEmpty())
-
-        @php
-            $bimbingan = $mahasiswa->bimbingan->first();
-        @endphp
-
-        <div class="kv">
-            <span class="k">Dosen Pembimbing</span>
-            <span class="v">{{ $bimbingan->dosen->nama }}</span>
-        </div>
-
-        <div class="info-banner" style="margin-top:14px;">
-            <p class="small" style="margin:0;">
-                Mahasiswa ini sudah memiliki dosen pembimbing.
-            </p>
-        </div>
-        <div class="form-actions" style="margin-top:14px;">
-            <a
-                class="btn btn-primary"
-                href="{{ route('admin.bimbingan.ganti', $mahasiswa->id_mhs) }}"
-            >
-                Ganti Dosen Pembimbing
-            </a>
-
-            <a
-                class="btn btn-outline"
-                href="{{ route('admin.bimbingan.index') }}"
-            >
-                Kembali
-            </a>
-        </div>
-
-        <div class="form-actions" style="margin-top:14px;">
-            <a class="btn btn-outline" href="{{ route('admin.bimbingan.index') }}">
-                Kembali
-            </a>
-        </div>
-
-    @else
-
-        <form method="POST" action="{{ route('admin.bimbingan.store') }}">
-            @csrf
-
-            <input type="hidden" name="id_mhs" value="{{ $mahasiswa->id_mhs }}">
-
-            <div class="field">
-                <label for="id_dosen">Dosen Pembimbing</label>
-
-                <div class="searchable-select" id="dosenSelect">
-
-    <input
-        type="text"
-        id="dosenSearch"
-        placeholder="Cari nama atau NIP dosen..."
-        autocomplete="off"
-        required
-    >
-
-    <div class="searchable-options" id="dosenOptions">
-        @foreach ($dosen as $dsn)
-            <button
-                type="button"
-                class="searchable-option"
-                data-id="{{ $dsn->id_dosen }}"
-                data-search="{{ strtolower($dsn->nama . ' ' . $dsn->nip) }}"
-            >
-                <b>{{ $dsn->nama }}</b>
-                <span>{{ $dsn->nip }}</span>
-            </button>
-        @endforeach
-    </div>
-
-    <input type="hidden" name="id_dosen" id="id_dosen">
-
-</div>
-            </div>
-
-            <div class="form-actions">
-                <button class="btn btn-primary" type="submit">
-                    Pilih
-                </button>
-
-                <a class="btn btn-outline" href="{{ route('admin.bimbingan.index') }}">
-                    Batal
-                </a>
-            </div>
-        </form>
-
-    @endif
-</div>
-
 @endsection
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const dosenSearch = document.getElementById('dosenSearch');
-    const dosenOptions = document.getElementById('dosenOptions');
-    const dosenHidden = document.getElementById('id_dosen');
-    const dosenSelect = document.getElementById('dosenSelect');
-
-    // Kalau mahasiswa sudah punya dosen pembimbing,
-    // elemen searchable dropdown memang tidak ada.
-    if (!dosenSearch || !dosenOptions || !dosenHidden || !dosenSelect) {
-        return;
-    }
-
-    const formDosen = dosenSearch.closest('form');
-    const options = document.querySelectorAll('.searchable-option');
-
-    function filterDosen() {
-        const keyword = dosenSearch.value.trim().toLowerCase();
-        let visible = 0;
-
-        options.forEach(function (option) {
-            const searchText = option.dataset.search.toLowerCase();
-
-            if (searchText.includes(keyword)) {
-                option.style.display = 'block';
-                visible++;
-            } else {
-                option.style.display = 'none';
-            }
-        });
-
-        let emptyMessage = document.getElementById('dosenEmpty');
-
-        if (visible === 0) {
-            if (!emptyMessage) {
-                emptyMessage = document.createElement('div');
-                emptyMessage.id = 'dosenEmpty';
-                emptyMessage.className = 'searchable-empty';
-                emptyMessage.textContent = 'Dosen tidak ditemukan.';
-                dosenOptions.appendChild(emptyMessage);
-            }
-        } else {
-            if (emptyMessage) {
-                emptyMessage.remove();
-            }
-        }
-
-        dosenOptions.classList.add('show');
-    }
-
-    // Klik input → tampilkan semua dosen
-    dosenSearch.addEventListener('focus', function () {
-        filterDosen();
-    });
-
-    // Ketik → langsung filter
-    dosenSearch.addEventListener('input', function () {
-        dosenHidden.value = '';
-        filterDosen();
-    });
-
-    // Klik salah satu dosen
-    options.forEach(function (option) {
-        option.addEventListener('click', function () {
-            dosenSearch.value = this.querySelector('b').textContent;
-            dosenHidden.value = this.dataset.id;
-
-            dosenOptions.classList.remove('show');
-
-            dosenSearch.setCustomValidity('');
-        });
-    });
-
-    // Klik di luar → tutup dropdown
-    document.addEventListener('click', function (event) {
-        if (!dosenSelect.contains(event.target)) {
-            dosenOptions.classList.remove('show');
-        }
-    });
-
-    // Pastikan user memilih dosen dari daftar
-    formDosen.addEventListener('submit', function (event) {
-        if (!dosenHidden.value) {
-            event.preventDefault();
-
-            dosenSearch.setCustomValidity(
-                'Silakan pilih dosen pembimbing dari daftar.'
-            );
-
-            dosenSearch.reportValidity();
-        }
-    });
-
-});
-</script>

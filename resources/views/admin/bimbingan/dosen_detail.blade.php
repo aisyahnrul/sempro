@@ -6,25 +6,25 @@
 
 @section('content')
 
-<div class="card">
-    <div class="card-head">
+<div class="rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_12px_38px_-26px_rgba(32,29,69,.32)] sm:p-7">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
-            <h3>{{ $dosen->nama }}</h3>
-            <p style="margin:4px 0 0;">NIP {{ $dosen->nip }}</p>
+            <h3 class="text-lg font-extrabold tracking-tight text-slate-900">{{ $dosen->nama }}</h3>
+            <p class="text-sm leading-6 text-slate-500">NIP {{ $dosen->nip }}</p>
         </div>
 
-        <span class="badge status-purple">
-            <span class="dot"></span>
+        <span class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide bg-violet-100 text-violet-700">
+            <span class="inline-block size-1.5 shrink-0 rounded-full bg-current"></span>
             {{ $bimbingan->count() }} mahasiswa
         </span>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-head">
+<div class="rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_12px_38px_-26px_rgba(32,29,69,.32)] sm:p-7">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
-            <h3>Mahasiswa Bimbingan</h3>
-            <p style="margin:4px 0 0;">
+            <h3 class="text-lg font-extrabold tracking-tight text-slate-900">Mahasiswa Bimbingan</h3>
+            <p class="text-sm leading-6 text-slate-500">
                 Daftar mahasiswa yang ditetapkan kepada dosen ini.
             </p>
         </div>
@@ -32,20 +32,22 @@
 
     @if ($bimbingan->isEmpty())
 
-        <div class="empty-state">
-            <h4>Belum ada mahasiswa bimbingan</h4>
-            <p>Dosen ini belum memiliki mahasiswa bimbingan.</p>
+        <div class="rounded-2xl border border-dashed border-violet-200 bg-violet-50/50 px-6 py-12 text-center">
+            <h4 class="text-base font-bold text-slate-900">Belum ada mahasiswa bimbingan</h4>
+            <p class="text-sm leading-6 text-slate-500">Dosen ini belum memiliki mahasiswa bimbingan.</p>
         </div>
 
     @else
 
-        <div class="table-wrap">
-            <table>
-                <thead>
+        <div data-enhanced-table data-page-size="10">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><label class="sr-only" for="table-search-admin-bimbingan-dosen_detail">Cari data</label><div class="relative w-full max-w-sm"><svg class="pointer-events-none absolute left-4 top-3 size-5 text-slate-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><input id="table-search-admin-bimbingan-dosen_detail" data-table-search type="search" placeholder="Cari data pada tabel..." class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"></div><span data-visible-count class="text-xs font-semibold text-slate-500"></span></div>
+<div class="w-full overflow-x-auto rounded-2xl border border-slate-100">
+            <table class="min-w-full border-collapse text-left text-sm">
+                <thead class="bg-slate-50/80">
                     <tr>
-                        <th>Mahasiswa</th>
-                        <th>NIM</th>
-                        <th>Status</th>
+                        <th data-sort class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-[.11em] text-slate-500">Mahasiswa</th>
+                        <th data-sort class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-[.11em] text-slate-500">NIM</th>
+                        <th class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-bold uppercase tracking-[.11em] text-slate-500">Status</th>
                     </tr>
                 </thead>
 
@@ -57,21 +59,21 @@
                         @endphp
 
                         <tr>
-                            <td>
+                            <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm text-slate-700">
                                 <b>{{ $item->mahasiswa->nama }}</b>
                             </td>
 
-                            <td class="muted">
+                            <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm text-slate-700 text-slate-500">
                                 {{ $item->mahasiswa->nim }}
                             </td>
 
-                            <td>
+                            <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm text-slate-700">
                                 @if ($proposal)
                                     @include('partials.status-badge', [
                                         'status' => $proposal->status
                                     ])
                                 @else
-                                    <span class="muted">Belum mengajukan</span>
+                                    <span class="text-slate-500">Belum mengajukan</span>
                                 @endif
                             </td>
                         </tr>
@@ -80,12 +82,14 @@
                 </tbody>
             </table>
         </div>
+  <div data-table-pagination class="mt-4 flex flex-wrap items-center justify-end gap-2"></div>
+</div>
 
     @endif
 
-    <div class="form-actions" style="margin-top:16px;">
+    <div class="mt-6 flex flex-wrap items-center gap-3">
         <a
-            class="btn btn-outline"
+            class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800"
             href="{{ route('admin.bimbingan.index') }}"
         >
             Kembali

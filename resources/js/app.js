@@ -1,1 +1,1 @@
-import './bootstrap';
+import './sipolar-ui.js';
