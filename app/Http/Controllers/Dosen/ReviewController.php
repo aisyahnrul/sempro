@@ -43,38 +43,11 @@ class ReviewController extends Controller
             'dosen'
         ));
     }
-    public function file($id_ver)
-{
-    $user = auth()->user();
-    $dosen = $user->dosen()->firstOrFail();
-
-    $versiProposal = ProposalVer::with('proposal')
-        ->findOrFail($id_ver);
-
-    $proposal = $versiProposal->proposal;
-
-    // Pastikan proposal milik mahasiswa bimbingan dosen
-    $isBimbingan = $dosen->bimbingan()
-        ->where('id_mhs', $proposal->id_mhs)
-        ->exists();
-
-    if (!$isBimbingan) {
-        abort(403, 'Anda tidak memiliki akses ke proposal ini.');
+    public function file(int $id_ver)
+    {
+        return app(\App\Http\Controllers\DokumenProposalController::class)->preview($id_ver);
     }
 
-    if (!Storage::disk('public')->exists($versiProposal->file_path)) {
-        abort(404, 'File proposal tidak ditemukan.');
-    }
-
-    return Storage::disk('public')->response(
-        $versiProposal->file_path,
-        'proposal-versi-' . $versiProposal->versi . '.pdf',
-        [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline',
-        ]
-    );
-}
     public function store(Request $request, $id)
 {
     $user = auth()->user();

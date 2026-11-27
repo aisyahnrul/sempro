@@ -1,13 +1,133 @@
+
 @extends('layouts.app')
-@section('title','Detail Dosen')
-@section('page-title','Detail Dosen')
-@section('page-subtitle', 'Sistem Pengajuan Proposal SEMPRO')
+
+@section('title', 'Detail Dosen')
+@section('page-title', 'Detail Dosen')
+@section('page-subtitle', 'Informasi dosen dan riwayat jabatan')
+
 @section('content')
-<div class="rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_12px_38px_-26px_rgba(32,29,69,.32)] sm:p-7">
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5"><h3 class="text-lg font-extrabold tracking-tight text-slate-900">{{ $dosen->nama }}</h3><span class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide bg-violet-100 text-violet-700"><span class="inline-block size-1.5 shrink-0 rounded-full bg-current"></span>Dosen Pembimbing</span></div>
-        <div class="flex flex-col gap-1 border-b border-slate-100 py-3 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6"><span class="text-xs font-semibold uppercase tracking-[.08em] text-slate-400 sm:w-2/5">NIP</span><span class="min-w-0 break-words text-sm font-semibold text-slate-800 sm:w-3/5 sm:text-right">{{ $dosen->nip }}</span></div>
-        <div class="flex flex-col gap-1 border-b border-slate-100 py-3 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6"><span class="text-xs font-semibold uppercase tracking-[.08em] text-slate-400 sm:w-2/5">Username</span><span class="min-w-0 break-words text-sm font-semibold text-slate-800 sm:w-3/5 sm:text-right">{{ $dosen->user->username }}</span></div>
-        <div class="flex flex-col gap-1 border-b border-slate-100 py-3 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6"><span class="text-xs font-semibold uppercase tracking-[.08em] text-slate-400 sm:w-2/5">Maksimal Bimbingan</span><span class="min-w-0 break-words text-sm font-semibold text-slate-800 sm:w-3/5 sm:text-right">{{ $dosen->max_bimbingan }} mahasiswa</span></div>
-    <div class="mt-6 flex flex-wrap items-center gap-3"><a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800" href="{{ route('admin.dosen.index') }}">← Kembali</a><a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-violet-700 bg-violet-700 text-white shadow-[0_6px_18px_-9px_rgba(109,40,217,.8)] hover:-translate-y-0.5 hover:bg-violet-800 active:translate-y-0" href="{{ route('admin.dosen.edit', $dosen->id_dosen) }}">Edit Data</a></div>
+<div class="mx-auto max-w-6xl space-y-6">
+
+    {{-- DETAIL DOSEN --}}
+    <section class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
+
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-6">
+            <h2 class="text-xl font-extrabold text-[#302258]">
+                {{ $dosen->nama }}
+            </h2>
+
+            <div class="flex flex-wrap gap-2">
+                <span class="rounded-full bg-violet-100 px-4 py-2 text-xs font-bold text-violet-700">
+                    Dosen Pembimbing
+                </span>
+
+                @if($kaprodiAktif)
+                    <span class="rounded-full bg-amber-100 px-4 py-2 text-xs font-bold text-amber-800">
+                        Kaprodi Aktif
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        <div class="mt-6 divide-y divide-slate-100">
+            @foreach([
+                ['NIP', $dosen->nip],
+                ['Username', $dosen->user?->username ?? '-'],
+                ['Maksimal Bimbingan', $dosen->max_bimbingan . ' mahasiswa'],
+                ['Program Studi', $dosen->prodi?->nama_prodi ?? 'Belum ditetapkan'],
+                ['Jabatan', $kaprodiAktif ? 'Ketua Program Studi (Kaprodi)' : 'Dosen Pembimbing'],
+            ] as [$label, $value])
+
+                <div class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wide text-slate-400">
+                        {{ $label }}
+                    </span>
+
+                    <span class="text-sm font-bold text-slate-900">
+                        {{ $value }}
+                    </span>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-6">
+            <a href="{{ route('admin.dosen.index') }}"
+               class="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700">
+                Kembali
+            </a>
+
+            <a href="{{ route('admin.dosen.edit', $dosen->id_dosen) }}"
+               class="rounded-xl bg-violet-700 px-5 py-3 text-sm font-bold text-white hover:bg-violet-800">
+                Edit Data
+            </a>
+        </div>
+    </section>
+
+    {{-- RIWAYAT JABATAN --}}
+    <section class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
+        <h3 class="text-lg font-extrabold text-[#302258]">
+            Riwayat Jabatan Kaprodi
+        </h3>
+
+        <p class="mt-2 text-sm text-slate-500">
+            Riwayat penetapan dosen sebagai Ketua Program Studi.
+        </p>
+
+        <div class="mt-6 overflow-x-auto">
+            <table class="w-full min-w-[600px] text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3">Jabatan</th>
+                        <th class="px-4 py-3">Prodi</th>
+                        <th class="px-4 py-3">Mulai</th>
+                        <th class="px-4 py-3">Selesai</th>
+                        <th class="px-4 py-3">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($riwayatKaprodi as $riwayat)
+                        @php
+                            $aktif = $riwayat->tanggal_mulai->lte(today())
+                                && (
+                                    !$riwayat->tanggal_selesai ||
+                                    $riwayat->tanggal_selesai->gte(today())
+                                );
+                        @endphp
+
+                        <tr>
+                            <td class="px-4 py-4 font-semibold">
+                                Ketua Program Studi
+                            </td>
+
+                            <td class="px-4 py-4">
+                                {{ $riwayat->prodi?->nama_prodi ?? '-' }}
+                            </td>
+
+                            <td class="px-4 py-4">
+                                {{ $riwayat->tanggal_mulai->format('d/m/Y') }}
+                            </td>
+
+                            <td class="px-4 py-4">
+                                {{ $riwayat->tanggal_selesai?->format('d/m/Y') ?? '-' }}
+                            </td>
+
+                            <td class="px-4 py-4">
+                                <span class="rounded-full px-3 py-1 text-xs font-bold {{ $aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                    {{ $aktif ? 'Aktif' : 'Selesai' }}
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-4 py-8 text-center text-slate-500">
+                                Belum pernah menjabat sebagai Kaprodi.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 @endsection

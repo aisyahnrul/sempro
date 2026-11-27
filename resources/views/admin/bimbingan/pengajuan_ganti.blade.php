@@ -72,22 +72,17 @@
                                 @endif
                             </td>
 
-                            <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm text-slate-700">
-                                @if ($item->status === 'Diajukan')
-                                    <a
-                                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-violet-700 bg-violet-700 text-white shadow-[0_6px_18px_-9px_rgba(109,40,217,.8)] hover:-translate-y-0.5 hover:bg-violet-800 active:translate-y-0 min-h-9 px-3 py-1.5 text-xs"
-                                        href="{{ route(
-                                            'admin.bimbingan.pengajuan_ganti.proses',
-                                            $item->id_pengajuan
-                                        ) }}"
-                                    >
-                                        Proses
-                                    </a>
-                                @else
-                                    <span class="text-slate-500">
-                                        Sudah diproses
-                                    </span>
-                                @endif
+                            <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm text-slate-700">             
+                            @if ($item->status === 'Diajukan')
+                                <span class="inline-flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+                                    <span class="size-2 rounded-full bg-amber-500"></span>
+                                    Menunggu keputusan Kaprodi
+                                </span>
+                            @else
+                                <span class="text-xs font-medium text-slate-500">
+                                    Sudah diproses
+                                </span>
+                            @endif
                             </td>
                         </tr>
                     @endforeach

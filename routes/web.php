@@ -12,17 +12,18 @@ use App\Http\Controllers\Mahasiswa\PengajuanGantiBimbinganController;
 use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
 use App\Http\Controllers\Dosen\ReviewController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\Kaprodi\PergantianController as KaprodiPergantianController;
+use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\DokumenProposalController;
 
 Route::get('/', function () {
     if (auth()->check()) {
-        return match (auth()->user()->role) {
-            'admin' => redirect()->route('admin.dashboard'),
-            'dosen' => redirect()->route('dosen.dashboard'),
-            'mahasiswa' => redirect()->route('mahasiswa.dashboard'),
-            default => redirect()->route('login'),
-        };
+        $user=auth()->user();
+        if ($user->aktifKaprodi()) return redirect()->route('kaprodi.dashboard');
+        if ($user->hasRole('admin')) return redirect()->route('admin.dashboard');
+        if ($user->hasRole('dosen')) return redirect()->route('dosen.dashboard');
+        if ($user->hasRole('mahasiswa')) return redirect()->route('mahasiswa.dashboard');
     }
-
     return view('welcome');
 });
 
@@ -43,40 +44,24 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::view('/admin/dashboard', 'admin.dashboard')
         ->name('admin.dashboard');
-    Route::resource('/admin/mahasiswa', MahasiswaController::class)->names('admin.mahasiswa');
+    Route::resource('/admin/mahasiswa', MahasiswaController::class)->names('admin.mahasiswa')->middleware('can:users.manage');
     Route::put('/admin/mahasiswa/{id_mhs}/reset-password', [MahasiswaController::class, 'resetPassword'])
     ->name('admin.mahasiswa.reset-password');
-    Route::resource('/admin/dosen', DosenController::class)->names('admin.dosen');
+    Route::resource('/admin/dosen', DosenController::class)->names('admin.dosen')->middleware('can:users.manage');
     Route::put('/admin/dosen/{id_dosen}/reset-password', [DosenController::class, 'resetPassword'])
     ->name('admin.dosen.reset-password');
     Route::get('/admin/bimbingan', [BimbinganController::class, 'index'])->name('admin.bimbingan.index');
     Route::get('/admin/bimbingan/{id_mhs}/detail', [BimbinganController::class, 'detail'])->name('admin.bimbingan.detail');
     Route::get('/admin/bimbingan/dosen/{id_dosen}', [BimbinganController::class, 'dosenDetail'])->name('admin.bimbingan.dosen_detail');
-    Route::get('/admin/bimbingan/{id_mhs}/ganti', [BimbinganController::class, 'gantiForm'])
-    ->name('admin.bimbingan.ganti');
-    Route::put('/admin/bimbingan/{id_mhs}/ganti', [BimbinganController::class, 'ganti'])
-    ->name('admin.bimbingan.ganti.store');
-    Route::get(
-    '/admin/bimbingan/pengajuan_ganti/{id_pengajuan}',
-    [BimbinganController::class, 'prosesPengajuanGanti']
-    )->name('admin.bimbingan.pengajuan_ganti.proses');
-
-    Route::put(
-        '/admin/bimbingan/pengajuan_ganti/{id_pengajuan}/setujui',
-        [BimbinganController::class, 'setujuiPengajuanGanti']
-    )->name('admin.bimbingan.pengajuan_ganti.setujui');
-
-    Route::put(
-        '/admin/bimbingan/pengajuan_ganti/{id_pengajuan}/tolak',
-        [BimbinganController::class, 'tolakPengajuanGanti']
-    )->name('admin.bimbingan.pengajuan_ganti.tolak');
-    Route::post('/admin/bimbingan', [BimbinganController::class, 'store'])->name('admin.bimbingan.store');
+    // Pergantian langsung dan approval oleh Admin dihentikan pada V2.
+    // Keputusan permohonan sekarang hanya melalui route Kaprodi.
+    Route::post('/admin/bimbingan', [BimbinganController::class, 'store'])->name('admin.bimbingan.store')->middleware('can:bimbingan.record');
     Route::get('/admin/monitoring', [MonitoringController::class, 'index'])
     ->name('admin.monitoring.index');
     Route::get('/admin/jadwal', [JadwalController::class, 'index'])->name('admin.jadwal.index');
     Route::get('/admin/jadwal/{id}/create', [JadwalController::class, 'create'])->name('admin.jadwal.create');
     Route::post('/admin/jadwal/{id}', [JadwalController::class, 'store'])->name('admin.jadwal.store');
-    Route::get('/admin/bimbingan/pengajuan_ganti',[BimbinganController::class, 'pengajuanGanti'])->name('admin.bimbingan.pengajuan_ganti');
+    Route::get('/admin/bimbingan/pengajuan_ganti',[BimbinganController::class, 'pengajuanGanti'])->name('admin.bimbingan.pengajuan_ganti')->middleware('can:pergantian.monitor');
 });
 
 
@@ -118,4 +103,22 @@ Route::middleware(['auth', 'role:dosen'])->group(function () {
         ->name('dosen.review.file');    
     Route::post('/dosen/review/{id}', [ReviewController::class, 'store'])
     ->name('dosen.review.store');
+});
+
+// Keputusan akademik Kaprodi: permission dan jabatan aktif diperiksa kembali di controller.
+Route::middleware(['auth', 'role:kaprodi','can:pergantian.decide'])->prefix('kaprodi')->name('kaprodi.')->group(function () {
+    Route::get('/dashboard',[KaprodiPergantianController::class,'dashboard'])->name('dashboard');
+    Route::get('/pergantian',[KaprodiPergantianController::class,'index'])->name('pergantian.index');
+    Route::get('/pergantian/{id_pengajuan}',[KaprodiPergantianController::class,'show'])->name('pergantian.show');
+    Route::put('/pergantian/{id_pengajuan}/setujui',[KaprodiPergantianController::class,'setujui'])->name('pergantian.setujui');
+    Route::put('/pergantian/{id_pengajuan}/tolak',[KaprodiPergantianController::class,'tolak'])->name('pergantian.tolak');
+});
+Route::middleware('auth')->group(function () {
+    Route::get('/notifikasi',[NotifikasiController::class,'index'])->name('notifikasi.index');
+    Route::post('/notifikasi/{id}/baca',[NotifikasiController::class,'baca'])->name('notifikasi.baca');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dokumen/{id_ver}/preview',[DokumenProposalController::class,'preview'])->name('dokumen.preview');
+    Route::get('/dokumen/{id_ver}/download',[DokumenProposalController::class,'download'])->name('dokumen.download');
 });

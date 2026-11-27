@@ -8,11 +8,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Models\Mahasiswa;
 use App\Models\Dosen;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasRoles;
 
     /**
      * The attributes that are mass assignable.
@@ -20,11 +21,12 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $primaryKey = 'id_user';
+    protected $guard_name = 'web';
 
     protected $fillable = [
         'username',
         'password',
-        'role',
+        'role_legacy',
     ];
 
     /**
@@ -50,6 +52,13 @@ class User extends Authenticatable
     public function mahasiswa(){
         return $this->hasOne(Mahasiswa::class, 'id_user', 'id_user');
     }
+    public function getDefaultGuardName(): string { return 'web'; }
+    public function aktifKaprodi(): bool {
+        return $this->hasRole('kaprodi') && $this->dosen &&
+            \App\Models\RiwayatJabatan::aktif()
+                ->where('jabatan','kaprodi')->where('id_dosen',$this->dosen->id_dosen)->exists();
+    }
+
     public function dosen(){
         return $this->hasOne(Dosen::class, 'id_user', 'id_user'); 
     }

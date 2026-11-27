@@ -11,7 +11,13 @@
         @if($mahasiswa->bimbingan->isNotEmpty())
             @php $bimbingan=$mahasiswa->bimbingan->first(); @endphp
             <div class="flex flex-wrap items-center gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5"><span class="flex size-12 items-center justify-center rounded-2xl bg-white text-lg font-extrabold text-emerald-700">{{ mb_strtoupper(mb_substr($bimbingan->dosen->nama,0,1)) }}</span><div><p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Pembimbing aktif</p><h4 class="mt-1 text-sm font-extrabold text-slate-900">{{ $bimbingan->dosen->nama }}</h4><p class="mt-1 text-xs text-slate-500">NIP {{ $bimbingan->dosen->nip }}</p></div></div>
-            <div class="mt-6 flex flex-wrap gap-3"><a href="{{ route('admin.bimbingan.ganti',$mahasiswa->id_mhs) }}" class="rounded-xl bg-violet-700 px-5 py-3 text-xs font-extrabold text-white transition hover:bg-violet-800">Ganti dosen pembimbing ↗</a><a href="{{ route('admin.bimbingan.index') }}" class="rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50">Kembali</a></div>
+        <div class="mt-6 flex flex-wrap gap-3">
+            <a href="{{ route('admin.bimbingan.index') }}"
+            class="rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs font-extrabold text-slate-700 transition hover:bg-slate-50">
+                Kembali
+            </a>
+        </div>
+
         @else
             @if($errors->any())<div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
             <form method="POST" action="{{ route('admin.bimbingan.store') }}">@csrf

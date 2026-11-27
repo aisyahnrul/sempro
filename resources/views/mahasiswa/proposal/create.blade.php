@@ -1,19 +1,195 @@
+
 @extends('layouts.app')
-@section('title','Ajukan Proposal')
-@section('page-title','Ajukan Proposal')
-@section('page-subtitle', 'Mulai pengajuan dengan judul dan berkas proposal PDF.')
+
+@section('title', 'Ajukan Proposal')
+@section('page-title', 'Ajukan Proposal')
+@section('page-subtitle', 'Sistem Pengajuan Proposal SEMPRO')
+
 @section('content')
-<div class="rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_12px_38px_-26px_rgba(32,29,69,.32)] sm:p-7">
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5"><div><h3 class="text-lg font-extrabold tracking-tight text-slate-900">Pengajuan Proposal</h3><p class="text-sm leading-6 text-slate-500">Isi judul dan unggah berkas proposal dalam format PDF.</p></div></div>
-    @if ($errors->any())
-        <div class="mb-5 rounded-2xl border px-4 py-3 text-sm font-medium border-rose-200 bg-rose-50 text-rose-800"><ul class="list-disc space-y-1 pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-    @endif
-    <form action="{{ route('mahasiswa.proposal.store') }}" method="POST" enctype="multipart/form-data">
-        @csrf
-        <div class="mb-5 space-y-2"><label for="judul" class="mb-1 block text-xs font-bold uppercase tracking-[.09em] text-slate-600">Judul Proposal</label><input type="text" id="judul" name="judul" value="{{ old('judul') }}" maxlength="255" required class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100 disabled:bg-slate-100"></div>
-        <div class="mb-5 space-y-2"><label for="file_proposal" class="mb-1 block text-xs font-bold uppercase tracking-[.09em] text-slate-600">Berkas Proposal (PDF)</label><input type="file" id="file_proposal" name="file_proposal" accept="application/pdf,.pdf" required class="w-full rounded-2xl border border-dashed border-violet-300 bg-violet-50/60 p-4 text-sm text-slate-600 file:mr-4 file:rounded-xl file:border-0 file:bg-violet-700 file:px-5 file:py-2.5 file:text-xs file:font-bold file:text-white hover:file:bg-violet-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-100"><div class="text-xs leading-relaxed text-slate-500">Format PDF, maksimal 10 MB.</div></div>
-        <div class="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-4 text-sm leading-relaxed text-violet-900 sm:p-5"><p class="text-xs leading-relaxed text-slate-500">Setelah diajukan, proposal akan masuk ke proses review dosen pembimbing.</p></div>
-        <div class="mt-6 flex flex-wrap items-center gap-3"><button class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-violet-700 bg-violet-700 text-white shadow-[0_6px_18px_-9px_rgba(109,40,217,.8)] hover:-translate-y-0.5 hover:bg-violet-800 active:translate-y-0" type="submit">Kirim Proposal</button><a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800" href="{{ route('mahasiswa.proposal.index') }}">Batal</a></div>
-    </form>
+<div class="mx-auto max-w-4xl space-y-6">
+
+    {{-- INFORMASI HALAMAN --}}
+    <div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+
+        <div class="mb-7 border-b border-slate-100 pb-6">
+            <h2 class="text-xl font-extrabold text-[#302258]">
+                Form Pengajuan Proposal
+            </h2>
+
+            <p class="mt-2 text-sm leading-6 text-slate-500">
+                Lengkapi periode akademik, judul proposal,
+                dan unggah dokumen proposal dalam format PDF.
+            </p>
+        </div>
+
+        {{-- ERROR VALIDASI --}}
+        @if($errors->any())
+            <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                <p class="font-bold">Periksa kembali data pengajuan:</p>
+
+                <ul class="mt-2 list-disc space-y-1 pl-5">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form
+            action="{{ route('mahasiswa.proposal.store') }}"
+            method="POST"
+            enctype="multipart/form-data"
+            class="space-y-6"
+        >
+            @csrf
+
+            {{-- TAHUN AJARAN --}}
+            <div>
+                <label for="tahun_ajaran_pengajuan"
+                       class="block text-sm font-bold text-slate-700">
+                    Tahun Ajaran Pengajuan
+                </label>
+
+                <p class="mt-1 text-xs text-slate-500">
+                    Masukkan tahun ajaran saat proposal diajukan.
+                </p>
+
+                <input
+                    type="text"
+                    name="tahun_ajaran_pengajuan"
+                    id="tahun_ajaran_pengajuan"
+                    value="{{ old('tahun_ajaran_pengajuan') }}"
+                    placeholder="Contoh: 2026/2027"
+                    pattern="20[0-9]{2}/20[0-9]{2}"
+                    maxlength="9"
+                    required
+                    class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                >
+
+                @error('tahun_ajaran_pengajuan')
+                    <p class="mt-2 text-xs font-semibold text-rose-600">
+                        {{ $message }}
+                    </p>
+                @enderror
+            </div>
+
+            {{-- SEMESTER AKADEMIK --}}
+            <div>
+                <label for="semester_akademik_pengajuan"
+                       class="block text-sm font-bold text-slate-700">
+                    Semester Akademik
+                </label>
+
+                <p class="mt-1 text-xs text-slate-500">
+                    Pilih semester akademik saat proposal diajukan.
+                </p>
+
+                <select
+                    name="semester_akademik_pengajuan"
+                    id="semester_akademik_pengajuan"
+                    required
+                    class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                >
+                    <option value="">Pilih Semester Akademik</option>
+
+                    <option value="Ganjil"
+                        @selected(old('semester_akademik_pengajuan') === 'Ganjil')>
+                        Ganjil
+                    </option>
+
+                    <option value="Genap"
+                        @selected(old('semester_akademik_pengajuan') === 'Genap')>
+                        Genap
+                    </option>
+                </select>
+
+                @error('semester_akademik_pengajuan')
+                    <p class="mt-2 text-xs font-semibold text-rose-600">
+                        {{ $message }}
+                    </p>
+                @enderror
+            </div>
+
+            {{-- JUDUL PROPOSAL --}}
+            <div>
+                <label for="judul"
+                       class="block text-sm font-bold text-slate-700">
+                    Judul Proposal
+                </label>
+
+                <input
+                    type="text"
+                    name="judul"
+                    id="judul"
+                    value="{{ old('judul') }}"
+                    maxlength="255"
+                    placeholder="Masukkan judul proposal seminar"
+                    required
+                    class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                >
+
+                @error('judul')
+                    <p class="mt-2 text-xs font-semibold text-rose-600">
+                        {{ $message }}
+                    </p>
+                @enderror
+            </div>
+
+            {{-- DOKUMEN PDF --}}
+            <div>
+                <label for="file_proposal"
+                       class="block text-sm font-bold text-slate-700">
+                    Dokumen Proposal
+                </label>
+
+                <input
+                    type="file"
+                    name="file_proposal"
+                    id="file_proposal"
+                    accept=".pdf,application/pdf"
+                    required
+                    class="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-violet-100 file:px-4 file:py-2 file:font-semibold file:text-violet-700"
+                >
+
+                <p class="mt-2 text-xs text-slate-500">
+                    Format PDF, maksimal 10 MB.
+                </p>
+
+                @error('file_proposal')
+                    <p class="mt-2 text-xs font-semibold text-rose-600">
+                        {{ $message }}
+                    </p>
+                @enderror
+            </div>
+
+            {{-- INFORMASI --}}
+            <div class="rounded-2xl border border-violet-100 bg-violet-50 p-4">
+                <p class="text-xs leading-6 text-violet-800">
+                    Setelah dikirim, proposal akan diteruskan
+                    kepada dosen pembimbing untuk ditinjau.
+                    Pastikan seluruh informasi sudah benar.
+                </p>
+            </div>
+
+            {{-- AKSI --}}
+            <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-6">
+
+                <a
+                    href="{{ route('mahasiswa.proposal.index') }}"
+                    class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                >
+                    Batal
+                </a>
+
+                <button
+                    type="submit"
+                    class="inline-flex items-center justify-center rounded-xl bg-violet-700 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-200 transition hover:bg-violet-800"
+                >
+                    Kirim Proposal
+                </button>
+
+            </div>
+        </form>
+    </div>
 </div>
 @endsection

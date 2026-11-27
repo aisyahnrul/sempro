@@ -31,10 +31,16 @@ class BimbinganController extends Controller
 
         $dosen = Dosen::orderBy('nama')->get();
 
+        $kaprodiPenetapan=\App\Models\RiwayatJabatan::aktif()
+            ->where('jabatan','kaprodi')->where('id_prodi',$mahasiswa->id_prodi)
+            ->with('dosen')->get();
+
         return view('admin.bimbingan.detail', compact('mahasiswa', 'dosen'));
     }
     public function gantiForm($id_mhs)
     {
+        abort(403, 'Tindakan ini hanya dapat diproses oleh Kaprodi di SIPOLAR V2.');
+
     $mahasiswa = Mahasiswa::with('bimbingan.dosen')
         ->findOrFail($id_mhs);
 
@@ -135,6 +141,8 @@ class BimbinganController extends Controller
     }
     public function prosesPengajuanGanti($id_pengajuan)
     {
+            abort(403, 'Tindakan ini hanya dapat diproses oleh Kaprodi di SIPOLAR V2.');
+
     $pengajuan = PengajuanGantiBimbingan::with([
         'mahasiswa',
         'dosenSaatIni',
@@ -161,6 +169,8 @@ class BimbinganController extends Controller
     }
     public function setujuiPengajuanGanti(Request $request, $id_pengajuan)
     {
+            abort(403, 'Tindakan ini hanya dapat diproses oleh Kaprodi di SIPOLAR V2.');
+
     $pengajuan = PengajuanGantiBimbingan::with('mahasiswa')
         ->findOrFail($id_pengajuan);
 
@@ -234,6 +244,8 @@ class BimbinganController extends Controller
     }
     public function tolakPengajuanGanti(Request $request, $id_pengajuan)
     {
+            abort(403, 'Tindakan ini hanya dapat diproses oleh Kaprodi di SIPOLAR V2.');
+
     $pengajuan = PengajuanGantiBimbingan::findOrFail($id_pengajuan);
 
     if ($pengajuan->status !== 'Diajukan') {
@@ -269,11 +281,24 @@ class BimbinganController extends Controller
      public function store(Request $request)
     {
     $validated = $request->validate([
+        'decided_by' => 'required|integer|exists:users,id_user',
+        'keputusan_kaprodi_dikonfirmasi' => 'accepted',
         'id_mhs' => 'required|exists:mahasiswa,id_mhs',
         'id_dosen' => 'required|exists:dosen,id_dosen',
     ]);
 
+    $mhs = Mahasiswa::findOrFail($validated['id_mhs']);
+    $penetapan=RiwayatJabatan::aktif()->where('jabatan','kaprodi')
+        ->where('id_prodi',$mhs->id_prodi)->whereHas('dosen',fn ($q)=>$q->where('id_user',$validated['decided_by']))->first();
+    if(!$penetapan) return back()->with('error','Pengambil keputusan bukan Kaprodi aktif pada prodi mahasiswa.');
+
     DB::transaction(function () use ($validated) {
+        $dosen = Dosen::whereKey($validated['id_dosen'])->lockForUpdate()->firstOrFail();
+        $mahasiswa=Mahasiswa::findOrFail($validated['id_mhs']);
+        if(!$mahasiswa->id_prodi || (int)$dosen->id_prodi!==(int)$mahasiswa->id_prodi)
+            abort(422,'Dosen dan mahasiswa harus satu prodi.');
+        if(Bimbingan::where('id_dosen',$dosen->id_dosen)->count() >= $dosen->max_bimbingan)
+            abort(422,'Kapasitas dosen pembimbing telah penuh.');
 
         $sudahAda = Bimbingan::where(
             'id_mhs',
@@ -288,8 +313,22 @@ class BimbinganController extends Controller
             'id_mhs' => $validated['id_mhs'],
             'id_dosen' => $validated['id_dosen'],
             'assigned_by' => auth()->id(),
+            'decided_by' => $validated['decided_by'],
+            'decided_at' => now(),
         ]);
     });
+    $mhsNotif = Mahasiswa::with('user')->find($validated['id_mhs']);
+    $dosenNotif = Dosen::with('user')->find($validated['id_dosen']);
+    if ($mhsNotif?->user) {
+        $mhsNotif->user->notify(new \App\Notifications\AktivitasSipolar(
+            'Dosen pembimbing ditetapkan','Pembimbing awal Anda telah ditentukan.',
+            route('mahasiswa.dashboard',[],false)));
+    }
+    if ($dosenNotif?->user) {
+        $dosenNotif->user->notify(new \App\Notifications\AktivitasSipolar(
+            'Penugasan mahasiswa bimbingan','Ada mahasiswa baru yang ditugaskan kepada Anda.',
+            route('dosen.bimbingan.index',[],false)));
+    }
 
     return redirect()
         ->route('admin.bimbingan.index')

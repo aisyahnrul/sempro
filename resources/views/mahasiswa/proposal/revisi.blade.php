@@ -22,7 +22,7 @@
 
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div><div class="text-sm font-semibold text-slate-800">Proposal "{{ $proposal->judul }}" — Versi {{ $versi->versi }}</div><div class="text-slate-500">Berkas proposal</div></div>
-                <a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800 min-h-9 px-3 py-1.5 text-xs" href="{{ asset('storage/'.$versi->file_path) }}" target="_blank">Lihat Proposal PDF</a>
+                <a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800 min-h-9 px-3 py-1.5 text-xs" href="{{ route('dokumen.preview',$versi->id_ver) }}" target="_blank">Lihat Proposal PDF</a>
             </div>
 
             @if ($versi->reviews->count())

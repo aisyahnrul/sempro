@@ -16,8 +16,12 @@ class Mahasiswa extends Model
        'id_user',
        'nama',
        'nim',
+       'id_prodi',
+       'tahun_masuk',
+       'semester_studi'
     ];
 
+    public function prodi(){ return $this->belongsTo(Prodi::class,'id_prodi','id_prodi'); }
     public function user(){
         return $this->belongsTo(User::class, 'id_user', 'id_user');
     }

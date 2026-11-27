@@ -18,6 +18,32 @@
         </div>
         <div class="mb-5 space-y-2"><label for="max_bimbingan" class="mb-1 block text-xs font-bold uppercase tracking-[.09em] text-slate-600">Maksimal Bimbingan</label><input type="number" id="max_bimbingan" name="max_bimbingan" value="{{ old('max_bimbingan', 4) }}" min="1" required class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100 disabled:bg-slate-100"></div>
         <div class="mt-6 flex flex-wrap items-center gap-3"><button class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-violet-700 bg-violet-700 text-white shadow-[0_6px_18px_-9px_rgba(109,40,217,.8)] hover:-translate-y-0.5 hover:bg-violet-800 active:translate-y-0" type="submit">Simpan Dosen</button><a class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-200 disabled:cursor-not-allowed disabled:opacity-60 border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800" href="{{ route('admin.dosen.index') }}">Batal</a></div>
+        <div>
+            <label for="id_prodi"
+                class="block text-sm font-bold text-slate-700">
+                Program Studi
+            </label>
+
+            <select name="id_prodi"
+                    id="id_prodi"
+                    required
+                    class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:border-violet-500 focus:ring-violet-200">
+
+                <option value="">Pilih Program Studi</option>
+
+                @foreach($prodi as $prodi)
+                    <option value="{{ $prodi->id_prodi }}"
+                        @selected(old('id_prodi') == $prodi->id_prodi)>
+                        {{ $prodi->nama_prodi }}
+                    </option>
+                @endforeach
+            </select>
+
+            @error('id_prodi')
+                <p class="mt-2 text-xs text-rose-600">{{ $message }}</p>
+            @enderror
+        </div>
+
     </form>
 </div>
 @endsection

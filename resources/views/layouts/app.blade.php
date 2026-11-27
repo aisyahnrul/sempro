@@ -11,34 +11,108 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#F7F7FC] font-sans text-slate-800 antialiased selection:bg-violet-200 selection:text-violet-950">
+
 @php
     $user = auth()->user();
-    $role = $user->role;
-    $isAdmin = $role === 'admin';
-    $displayName = $role === 'mahasiswa' ? ($user->mahasiswa?->nama ?? $user->username)
-        : ($role === 'dosen' ? ($user->dosen?->nama ?? $user->username) : 'Tim Program Studi');
-    $roleLabel = $isAdmin ? 'Prodi' : ($role === 'dosen' ? 'Dosen Pembimbing' : 'Mahasiswa');
-    $homeRoute = $isAdmin ? route('admin.dashboard') : ($role === 'dosen' ? route('dosen.dashboard') : route('mahasiswa.dashboard'));
+
+    // Role menggunakan Spatie
+    $isAdmin = $user->hasRole('admin');
+    $isDosen = $user->hasRole('dosen');
+    $isMahasiswa = $user->hasRole('mahasiswa');
+    $isKaprodi = $user->aktifKaprodi();
+
+    // Kaprodi diprioritaskan karena bisa sekaligus menjadi dosen
+    $role = $isKaprodi ? 'kaprodi'
+        : ($isAdmin ? 'admin'
+        : ($isDosen ? 'dosen'
+        : ($isMahasiswa ? 'mahasiswa' : 'lainnya')));
+
+    // Identitas pengguna di sidebar
+    $displayName = match ($role) {
+        'mahasiswa' => $user->mahasiswa?->nama ?? $user->username,
+        'dosen', 'kaprodi' => $user->dosen?->nama ?? $user->username,
+        'admin' => 'Tim Program Studi',
+        default => $user->username,
+    };
+
+    $roleLabel = match ($role) {
+        'admin' => 'Admin Program Studi',
+        'kaprodi' => 'Ketua Program Studi',
+        'dosen' => 'Dosen Pembimbing',
+        'mahasiswa' => 'Mahasiswa',
+        default => 'Akses belum ditetapkan',
+    };
+
+    // Tujuan saat logo SIPOLAR diklik
+    $homeRoute = match ($role) {
+        'admin' => route('admin.dashboard'),
+        'kaprodi' => route('kaprodi.dashboard'),
+        'dosen' => route('dosen.dashboard'),
+        'mahasiswa' => route('mahasiswa.dashboard'),
+        default => route('password.edit'),
+    };
+
     $initial = mb_strtoupper(mb_substr($displayName, 0, 1));
-    $navItems = $isAdmin ? [
-        ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'home'],
-        ['Monitoring Pengajuan', 'admin.monitoring.index', 'admin.monitoring.*', 'clipboard'],
-        ['Dosen Pembimbing', 'admin.bimbingan.index', 'admin.bimbingan.index|admin.bimbingan.detail|admin.bimbingan.dosen_detail|admin.bimbingan.ganti*', 'users'],
-        ['Pengajuan Ganti Dosen', 'admin.bimbingan.pengajuan_ganti', 'admin.bimbingan.pengajuan_ganti*', 'repeat'],
-        ['Kelola Pengguna', 'admin.mahasiswa.index', 'admin.mahasiswa.*|admin.dosen.*', 'people'],
-        ['Penjadwalan Sempro', 'admin.jadwal.index', 'admin.jadwal.*', 'calendar'],
-    ] : ($role === 'dosen' ? [
-        ['Dashboard', 'dosen.dashboard', 'dosen.dashboard', 'home'],
-        ['Mahasiswa Bimbingan', 'dosen.bimbingan.index', 'dosen.bimbingan.*|dosen.review.*', 'users'],
-    ] : [
-        ['Dashboard', 'mahasiswa.dashboard', 'mahasiswa.dashboard', 'home'],
-        ['Status Pengajuan', 'mahasiswa.proposal.index', 'mahasiswa.proposal.index', 'clipboard'],
-        ['Ajukan Proposal', 'mahasiswa.proposal.create', 'mahasiswa.proposal.create', 'plus'],
-        ['Komentar & Revisi', 'mahasiswa.proposal.revisi', 'mahasiswa.proposal.revisi', 'message'],
-        ['Jadwal Sempro', 'mahasiswa.jadwal.index', 'mahasiswa.jadwal.*', 'calendar'],
-        ['Ganti Pembimbing', 'mahasiswa.bimbingan-ganti.create', 'mahasiswa.bimbingan-ganti.*', 'repeat'],
-    ]);
+
+    // Navigasi sesuai role
+    $navItems = match ($role) {
+        'admin' => [
+            ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'home'],
+            ['Monitoring Pengajuan', 'admin.monitoring.index', 'admin.monitoring.*', 'clipboard'],
+            ['Dosen Pembimbing', 'admin.bimbingan.index', 'admin.bimbingan.*', 'users'],
+            ['Pengajuan Ganti Dosen', 'admin.bimbingan.pengajuan_ganti', 'admin.bimbingan.pengajuan_ganti*', 'repeat'],
+            ['Kelola Pengguna', 'admin.mahasiswa.index', 'admin.mahasiswa.*|admin.dosen.*', 'people'],
+            ['Penjadwalan Sempro', 'admin.jadwal.index', 'admin.jadwal.*', 'calendar'],
+        ],
+
+        'kaprodi' => [
+            ['Dashboard Kaprodi', 'kaprodi.dashboard', 'kaprodi.dashboard', 'home'],
+            ['Keputusan Pergantian', 'kaprodi.pergantian.index', 'kaprodi.pergantian.*', 'repeat'],
+        ],
+
+        'dosen' => [
+            ['Dashboard', 'dosen.dashboard', 'dosen.dashboard', 'home'],
+            ['Mahasiswa Bimbingan', 'dosen.bimbingan.index', 'dosen.bimbingan.*|dosen.review.*', 'users'],
+        ],
+
+        'mahasiswa' => [
+            ['Dashboard', 'mahasiswa.dashboard', 'mahasiswa.dashboard', 'home'],
+            ['Status Pengajuan', 'mahasiswa.proposal.index', 'mahasiswa.proposal.index', 'clipboard'],
+            ['Ajukan Proposal', 'mahasiswa.proposal.create', 'mahasiswa.proposal.create', 'plus'],
+            ['Komentar & Revisi', 'mahasiswa.proposal.revisi', 'mahasiswa.proposal.revisi', 'message'],
+            ['Jadwal Sempro', 'mahasiswa.jadwal.index', 'mahasiswa.jadwal.*', 'calendar'],
+            ['Ganti Pembimbing', 'mahasiswa.bimbingan-ganti.create', 'mahasiswa.bimbingan-ganti.*', 'repeat'],
+        ],
+
+        default => [],
+    };
+
+    // Kaprodi tetap bisa menjalankan tugas sebagai dosen
+    if ($isKaprodi && $isDosen) {
+        $navItems[] = [
+            'Dashboard Dosen',
+            'dosen.dashboard',
+            'dosen.dashboard',
+            'home'
+        ];
+
+        $navItems[] = [
+            'Mahasiswa Bimbingan',
+            'dosen.bimbingan.index',
+            'dosen.bimbingan.*|dosen.review.*',
+            'users'
+        ];
+    }
+
+    // Notifikasi tersedia untuk setiap pengguna login
+    $navItems[] = [
+        'Notifikasi',
+        'notifikasi.index',
+        'notifikasi.*',
+        'message'
+    ];
 @endphp
+
 <div class="relative min-h-screen lg:pl-[250px]">
     <div data-sidebar-overlay class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-[2px] lg:hidden"></div>
     <aside id="sipolar-sidebar" class="fixed inset-y-0 left-0 z-50 flex w-[250px] -translate-x-full flex-col overflow-hidden bg-[#292044] text-white shadow-2xl transition-transform duration-300 lg:translate-x-0" aria-label="Navigasi utama">

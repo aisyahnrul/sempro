@@ -18,6 +18,8 @@ class Proposal extends Model
         'id_mhs',
         'judul',
         'status',
+        'tahun_ajaran_pengajuan',
+        'semester_akademik_pengajuan',
     ];
 
     public function mahasiswa()

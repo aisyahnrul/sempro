@@ -10,6 +10,8 @@ use App\Models\Bimbingan;
 use App\Models\Revisi;
 use App\Models\RiwayatBimbingan;
 use App\Models\PengajuanGantiBimbingan;
+use App\Models\Prodi;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
@@ -29,45 +31,79 @@ class DosenController extends Controller
      */
     public function create()
     {
-        return view('admin.dosen.create');
+        $prodi = Prodi::orderBy('nama_prodi')->get();
+        return view('admin.dosen.create', compact('prodi'));
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'nip' => 'required|unique:dosen,nip',
-            'nama' => 'required',
-            'max_bimbingan' => 'required|integer|min:1',
-        ]);
-
-        DB::transaction(function () use ($validated) {
-            $user = User::create([
-                'username' => $validated['nip'],
-                'password' => Hash::make('dosen12354'),
-                'role' => 'dosen',
+    
+        public function store(Request $request)
+        {
+            $validated = $request->validate([
+                'nip' => [
+                    'required', 'string', 'max:30',
+                    Rule::unique('dosen', 'nip'),
+                    Rule::unique('users', 'username'),
+                ],
+                'nama' => ['required', 'string', 'max:100'],
+                'max_bimbingan' => ['required', 'integer', 'min:1'],
+                'id_prodi' => [
+                    'required',
+                    'integer',
+                    Rule::exists('prodi', 'id_prodi'),
+                ],
             ]);
 
-            Dosen::create([
-                'id_user' => $user->id_user,
-                'nip' => $validated['nip'],
-                'nama' => $validated['nama'],
-                'max_bimbingan' => $validated['max_bimbingan'],
-            ]);
-        });
+            DB::transaction(function () use ($validated) {
+                $user = User::create([
+                    'username' => $validated['nip'],
+                    'password' => Hash::make('dosen12354'),
+                    'role_legacy' => 'dosen',
+                ]);
 
-        return redirect()->route('admin.dosen.index')->with('success', 'Dosen berhasil ditambahkan.');
-    }
+                $user->assignRole('dosen');
+
+                Dosen::create([
+                    'id_user' => $user->id_user,
+                    'nip' => $validated['nip'],
+                    'nama' => $validated['nama'],
+                    'max_bimbingan' => $validated['max_bimbingan'],
+                    'id_prodi' => $validated['id_prodi'],
+                ]);
+            });
+
+            return redirect()
+                ->route('admin.dosen.index')
+                ->with('success', 'Dosen berhasil ditambahkan.');
+        }
+
 
     /**
      * Display the specified resource.
      */
+
     public function show(string $id)
     {
-        $dosen = Dosen::with('user')->findOrFail($id);
-        return view('admin.dosen.show', compact('dosen'));
+        $dosen = Dosen::with(['user', 'prodi'])->findOrFail($id);
+
+        $riwayatKaprodi = $dosen->riwayatJabatan()
+            ->with('prodi')
+            ->where('jabatan', 'kaprodi')
+            ->orderByDesc('tanggal_mulai')
+            ->get();
+
+        $kaprodiAktif = $dosen->riwayatJabatan()
+            ->where('jabatan', 'kaprodi')
+            ->aktif()
+            ->exists();
+
+        return view('admin.dosen.show', compact(
+            'dosen',
+            'riwayatKaprodi',
+            'kaprodiAktif'
+        ));
     }
 
     /**
@@ -75,28 +111,68 @@ class DosenController extends Controller
      */
     public function edit(string $id)
     {
-        $dosen = Dosen::with('user')->findOrFail($id);
-        return view('admin.dosen.edit', compact('dosen'));
-    }
+        $dosen = Dosen::with(['user', 'prodi'])->findOrFail($id);
 
+        $prodi = Prodi::orderBy('nama_prodi')->get();
+
+        $kaprodiAktif = $dosen->riwayatJabatan()
+            ->where('jabatan', 'kaprodi')
+            ->aktif()
+            ->exists();
+
+        return view('admin.dosen.edit', compact(
+            'dosen',
+            'prodi',
+            'kaprodiAktif'
+        ));
+    }
     /**
      * Update the specified resource in storage.
      */
+
     public function update(Request $request, string $id)
     {
         $dosen = Dosen::with('user')->findOrFail($id);
 
-        $validated =$request->validate([
-            'nip' => 'required|string|unique:dosen,nip,' . $dosen->id_dosen . ',id_dosen',
-            'nama' => 'required |string| max: 100',
-            'max_bimbingan' => 'required|integer|min:1',
+        $validated = $request->validate([
+            'nip' => [
+                'required', 'string', 'max:30',
+                Rule::unique('dosen', 'nip')
+                    ->ignore($dosen->id_dosen, 'id_dosen'),
+                Rule::unique('users', 'username')
+                    ->ignore($dosen->id_user, 'id_user'),
+            ],
+            'nama' => ['required', 'string', 'max:100'],
+            'max_bimbingan' => ['required', 'integer', 'min:1'],
+            'id_prodi' => [
+                'required',
+                'integer',
+                Rule::exists('prodi', 'id_prodi'),
+            ],
         ]);
+
+        $sedangKaprodi = $dosen->riwayatJabatan()
+            ->where('jabatan', 'kaprodi')
+            ->aktif()
+            ->exists();
+
+        if (
+            $sedangKaprodi &&
+            (int) $validated['id_prodi'] !== (int) $dosen->id_prodi
+        ) {
+            return back()
+                ->withErrors([
+                    'id_prodi' => 'Prodi Kaprodi aktif tidak dapat diubah melalui form ini.',
+                ])
+                ->withInput();
+        }
 
         DB::transaction(function () use ($dosen, $validated) {
             $dosen->update([
                 'nip' => $validated['nip'],
                 'nama' => $validated['nama'],
                 'max_bimbingan' => $validated['max_bimbingan'],
+                'id_prodi' => $validated['id_prodi'],
             ]);
 
             $dosen->user->update([
@@ -104,7 +180,9 @@ class DosenController extends Controller
             ]);
         });
 
-        return redirect()->route('admin.dosen.index')->with('success', 'Dosen berhasil diperbarui.');
+        return redirect()
+            ->route('admin.dosen.show', $dosen->id_dosen)
+            ->with('success', 'Data dosen berhasil diperbarui.');
     }
 
     /**
@@ -141,6 +219,11 @@ class DosenController extends Controller
             ->route('admin.dosen.index')
             ->with('error', 'Dosen tidak dapat dihapus karena masih terkait pengajuan pergantian dosen pembimbing.');
     }
+    if ($dosen->riwayatJabatan()->exists()) {
+    return back()->with(
+        'error',
+        'Dosen memiliki riwayat jabatan dan tidak dapat dihapus langsung.'
+    );}
 
     DB::transaction(function () use ($dosen) {
         $user = $dosen->user;

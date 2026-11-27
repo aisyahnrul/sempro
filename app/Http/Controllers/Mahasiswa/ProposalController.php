@@ -63,10 +63,16 @@ class ProposalController extends Controller
         $validated = $request->validate([
             'judul' => 'required|string|max:255',
             'file_proposal' => 'required|file|mimes:pdf|max:10240',
-        ]);
 
+            'tahun_ajaran_pengajuan' => [
+                'required',
+                'regex:/^20[0-9]{2}\/20[0-9]{2}$/',
+            ],
+
+            'semester_akademik_pengajuan' => 'required|in:Ganjil,Genap',
+        ]);
         $filePath = $request->file('file_proposal')
-            ->store('proposals', 'public');
+            ->store('proposals', 'local');
 
         DB::transaction(function () use (
             $mahasiswa,
@@ -77,6 +83,8 @@ class ProposalController extends Controller
             $proposal = Proposal::create([
                 'id_mhs' => $mahasiswa->id_mhs,
                 'judul' => $validated['judul'],
+                'tahun_ajaran_pengajuan' => $validated['tahun_ajaran_pengajuan'],
+                'semester_akademik_pengajuan' => $validated['semester_akademik_pengajuan'],
                 'status' => 'Diajukan',
             ]);
 

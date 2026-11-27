@@ -18,6 +18,8 @@ class Bimbingan extends Model
         'id_mhs',
         'id_dosen',
         'assigned_by',
+        'decided_by',
+        'decided_at',
     ];
     public function mahasiswa(){
         return $this->belongsTo(Mahasiswa::class, 'id_mhs', 'id_mhs');
@@ -28,6 +30,7 @@ class Bimbingan extends Model
     public function assignedBy(){
         return $this->belongsTo(Dosen::class, 'assigned_by', 'id_user');
     }
+    public function decidedBy(){ return $this->belongsTo(User::class,'decided_by','id_user'); }
     public function riwayat()
     {
         return $this->hasMany(RiwayatBimbingan::class, 'id_mhs', 'id_mhs');

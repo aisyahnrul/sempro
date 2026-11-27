@@ -18,6 +18,7 @@ class Dosen extends Model
         'nip',
         'nama',
         'max_bimbingan',
+        'id_prodi',
     ];
     public function user(){
         return $this->belongsTo(User::class, 'id_user', 'id_user');
@@ -25,6 +26,8 @@ class Dosen extends Model
     public function bimbingan(){
         return $this->hasMany(Bimbingan::class, 'id_dosen', 'id_dosen');
     }
+    public function prodi(){ return $this->belongsTo(Prodi::class,'id_prodi','id_prodi'); }
+    public function riwayatJabatan(){ return $this->hasMany(RiwayatJabatan::class,'id_dosen','id_dosen'); }
     public function review(){
         return $this->hasMany(Review::class, 'id_dosen', 'id_dosen');
     }

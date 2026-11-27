@@ -14,6 +14,8 @@ use App\Models\StatusHistori;
 use App\Models\Jadwal;
 use App\Models\PengajuanGantiBimbingan;
 use App\Models\RiwayatBimbingan;
+use App\Models\Prodi;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
@@ -33,88 +35,153 @@ class MahasiswaController extends Controller
      */
     public function create() //nampilin form tmabah mahasiswa di halaman admin
     {
-        return view('admin.mahasiswa.create');  
+        $prodi = Prodi::orderBy('nama_prodi')->get();
+
+        return view('admin.mahasiswa.create', compact('prodi'));
     }
 
     /**
      * Store a newly created resource in storage.
      */
+
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama' => 'required|string|max:100',
-            'nim' => 'required|string|max:20|unique:mahasiswa,nim',
+            'nama' => ['required', 'string', 'max:100'],
+            'nim' => [
+                'required', 'string', 'max:20',
+                Rule::unique('mahasiswa', 'nim'),
+                Rule::unique('users', 'username'),
+            ],
+            'tahun_masuk' => [
+                'required', 'integer', 'between:2000,2100',
+            ],
+            'semester_studi' => [
+                'required', 'integer', 'min:1', 'max:14',
+            ],
+            'id_prodi' => [
+                'required',
+                'integer',
+                Rule::exists('prodi', 'id_prodi'),
+            ],
         ]);
 
         DB::transaction(function () use ($validated) {
             $user = User::create([
                 'username' => $validated['nim'],
                 'password' => Hash::make('mhs12354'),
-                'role' => 'mahasiswa',
+                'role_legacy' => 'mahasiswa',
             ]);
+
+            $user->assignRole('mahasiswa');
 
             Mahasiswa::create([
                 'id_user' => $user->id_user,
                 'nama' => $validated['nama'],
                 'nim' => $validated['nim'],
+                'tahun_masuk' => $validated['tahun_masuk'],
+                'id_prodi' => $validated['id_prodi'],
+                'semester_studi' => $validated['semester_studi']
             ]);
         });
-        return redirect()->route('admin.mahasiswa.index')->with('success', 'Data mahasiswa berhasil ditambahkan.');
+
+        return redirect()
+            ->route('admin.mahasiswa.index')
+            ->with('success', 'Mahasiswa berhasil ditambahkan.');
     }
+
 
     /**
      * Display the specified resource.
      */
     public function show(string $id)
     {
-        $mahasiswa = Mahasiswa::with('user')->findOrFail($id);
-        return view('admin.mahasiswa.show', compact('mahasiswa'));
-    }
+        $mahasiswa = Mahasiswa::with(['user', 'prodi'])
+            ->findOrFail($id);
 
+        $proposalTerbaru = $mahasiswa->proposal()
+            ->orderByDesc('id_prop')
+            ->first();
+
+        return view('admin.mahasiswa.show', compact(
+            'mahasiswa',
+            'proposalTerbaru'
+        ));
+    }
     /**
      * Show the form for editing the specified resource.
      */
     public function edit(string $id)
     {
-        $mahasiswa = Mahasiswa::with('user')->findOrFail($id);
-        return view('admin.mahasiswa.edit', compact('mahasiswa'));
+        $mahasiswa = Mahasiswa::with(['user', 'prodi'])
+            ->findOrFail($id);
+
+        $prodi = Prodi::orderBy('nama_prodi')->get();
+
+        return view('admin.mahasiswa.edit', compact(
+            'mahasiswa',
+            'prodi'
+        ));
     }
 
     /**
      * Update the specified resource in storage.
      */
+
     public function update(Request $request, string $id)
     {
-          $mahasiswa = Mahasiswa::with('user')->findOrFail($id);
+        $mahasiswa = Mahasiswa::with('user')->findOrFail($id);
 
         $validated = $request->validate([
-            'nama' => 'required|string|max:100',
-            'nim' => 'required|string|max:20|unique:mahasiswa,nim,' . $mahasiswa->id_mhs . ',id_mhs',
-            'password' => 'nullable|string|min:6',
+            'nama' => ['required', 'string', 'max:100'],
+            'nim' => [
+                'required', 'string', 'max:20',
+                Rule::unique('mahasiswa', 'nim')
+                    ->ignore($mahasiswa->id_mhs, 'id_mhs'),
+                Rule::unique('users', 'username')
+                    ->ignore($mahasiswa->id_user, 'id_user'),
+            ],
+            'tahun_masuk' => [
+                'required', 'integer', 'between:2000,2100',
+            ],
+            'semester_studi' => [
+                'required', 'integer', 'min:1', 'max:14',
+            ],
+            'id_prodi' => [
+                'required',
+                'integer',
+                Rule::exists('prodi', 'id_prodi'),
+            ],
+            'password' => ['nullable', 'string', 'min:8'],
         ]);
 
         DB::transaction(function () use ($mahasiswa, $validated) {
-
             $mahasiswa->update([
                 'nama' => $validated['nama'],
                 'nim' => $validated['nim'],
+                'tahun_masuk' => $validated['tahun_masuk'],
+                'id_prodi' => $validated['id_prodi'],
+                'semester_studi' => $validated['semester_studi']
             ]);
 
-            $userData = [
+            $dataUser = [
                 'username' => $validated['nim'],
             ];
 
             if (!empty($validated['password'])) {
-                $userData['password'] = Hash::make($validated['password']);
+                $dataUser['password'] = Hash::make(
+                    $validated['password']
+                );
             }
 
-            $mahasiswa->user->update($userData);
+            $mahasiswa->user->update($dataUser);
         });
 
         return redirect()
-            ->route('admin.mahasiswa.index')
+            ->route('admin.mahasiswa.show', $mahasiswa->id_mhs)
             ->with('success', 'Data mahasiswa berhasil diperbarui.');
     }
+
 
     /**
      * Remove the specified resource from storage.
