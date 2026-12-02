@@ -26,6 +26,7 @@ class User extends Authenticatable
     protected $fillable = [
         'username',
         'password',
+        'must_change_password',
         'role_legacy',
     ];
 
@@ -47,6 +48,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
     public function mahasiswa(){

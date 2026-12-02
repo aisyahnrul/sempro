@@ -36,7 +36,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.proses');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.proses');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 // Route::view('/dashboard', 'dashboard')->middleware('auth')->name('dashboard');
 // Dashboard Admin
@@ -46,10 +46,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         ->name('admin.dashboard');
     Route::resource('/admin/mahasiswa', MahasiswaController::class)->names('admin.mahasiswa')->middleware('can:users.manage');
     Route::put('/admin/mahasiswa/{id_mhs}/reset-password', [MahasiswaController::class, 'resetPassword'])
-    ->name('admin.mahasiswa.reset-password');
+    ->name('admin.mahasiswa.reset-password')->middleware('can:users.manage');
     Route::resource('/admin/dosen', DosenController::class)->names('admin.dosen')->middleware('can:users.manage');
     Route::put('/admin/dosen/{id_dosen}/reset-password', [DosenController::class, 'resetPassword'])
-    ->name('admin.dosen.reset-password');
+    ->name('admin.dosen.reset-password')->middleware('can:users.manage');
     Route::get('/admin/bimbingan', [BimbinganController::class, 'index'])->name('admin.bimbingan.index');
     Route::get('/admin/bimbingan/{id_mhs}/detail', [BimbinganController::class, 'detail'])->name('admin.bimbingan.detail');
     Route::get('/admin/bimbingan/dosen/{id_dosen}', [BimbinganController::class, 'dosenDetail'])->name('admin.bimbingan.dosen_detail');

@@ -8,6 +8,7 @@ use App\Models\Bimbingan;
 use App\models\Dosen;
 use App\Models\Mahasiswa;
 use App\Models\RiwayatBimbingan;
+use App\Models\RiwayatJabatan;
 use App\Models\PengajuanGantiBimbingan;
 use Illuminate\Support\Facades\DB;
 
@@ -35,7 +36,7 @@ class BimbinganController extends Controller
             ->where('jabatan','kaprodi')->where('id_prodi',$mahasiswa->id_prodi)
             ->with('dosen')->get();
 
-        return view('admin.bimbingan.detail', compact('mahasiswa', 'dosen'));
+        return view('admin.bimbingan.detail', compact('mahasiswa', 'dosen','kaprodiPenetapan'));
     }
     public function gantiForm($id_mhs)
     {

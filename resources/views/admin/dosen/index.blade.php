@@ -5,6 +5,16 @@
 @section('page-subtitle', 'Kelola akun dan kapasitas dosen pembimbing.')
 
 @section('content')
+@if(session('kredensial_sementara'))
+    @php($kredensial = session('kredensial_sementara'))
+    <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+        <p class="font-bold">Kredensial sementara — salin sekarang</p>
+        <p class="mt-1">Hanya tampil pada halaman ini setelah membuat akun atau reset. Berikan secara pribadi kepada pemilik akun.</p>
+        <p class="mt-3"><strong>Username:</strong> {{ $kredensial['username'] }}</p>
+        <p class="mt-2"><strong>Password sementara:</strong> <code class="rounded bg-white px-2 py-1 font-mono font-bold">{{ $kredensial['password'] }}</code></p>
+        <p class="mt-3 text-xs">Password harus diganti pada login berikutnya. Jangan bagikan melalui grup publik.</p>
+    </div>
+@endif
 <div class="rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_12px_38px_-26px_rgba(32,29,69,.32)] sm:p-7">
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
         <div>

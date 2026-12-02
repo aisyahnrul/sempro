@@ -28,7 +28,7 @@ class Bimbingan extends Model
         return $this->belongsTo(Dosen::class, 'id_dosen', 'id_dosen');
     }   
     public function assignedBy(){
-        return $this->belongsTo(Dosen::class, 'assigned_by', 'id_user');
+        return $this->belongsTo(User::class, 'assigned_by', 'id_user');
     }
     public function decidedBy(){ return $this->belongsTo(User::class,'decided_by','id_user'); }
     public function riwayat()

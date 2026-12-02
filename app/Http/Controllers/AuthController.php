@@ -20,11 +20,17 @@ class AuthController extends Controller
 
             $user = Auth::user();
 
+            if ($user->must_change_password) {
+                return redirect()->route('password.edit');
+            }
+
             if ($user->aktifKaprodi()) return redirect()->route('kaprodi.dashboard');
             if ($user->hasRole('admin')) return redirect()->route('admin.dashboard');
             if ($user->hasRole('dosen')) return redirect()->route('dosen.dashboard');
             if ($user->hasRole('mahasiswa')) return redirect()->route('mahasiswa.dashboard');
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
             return redirect()->route('login')->withErrors(['username'=>'Role belum ditetapkan.']);
             // return redirect()->route('dashboard');
 

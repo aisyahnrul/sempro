@@ -6,6 +6,12 @@
 
 @section('content')
 
+@if(auth()->user()->must_change_password)
+    <div class="mb-5 max-w-[860px] rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-900">
+        Anda wajib mengganti password sementara sebelum dapat mengakses fitur SIPOLAR lainnya.
+    </div>
+@endif
+
 <div class="max-w-[860px] rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_12px_38px_-26px_rgba(32,29,69,.32)] sm:p-7">
 
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">

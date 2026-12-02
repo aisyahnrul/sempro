@@ -18,6 +18,7 @@ use App\Models\Prodi;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class MahasiswaController extends Controller
 {
@@ -66,10 +67,13 @@ class MahasiswaController extends Controller
             ],
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $passwordSementara = Str::random(16);
+
+        DB::transaction(function () use ($validated, $passwordSementara) {
             $user = User::create([
                 'username' => $validated['nim'],
-                'password' => Hash::make('mhs12354'),
+                'password' => Hash::make($passwordSementara),
+                'must_change_password' => true,
                 'role_legacy' => 'mahasiswa',
             ]);
 
@@ -87,7 +91,11 @@ class MahasiswaController extends Controller
 
         return redirect()
             ->route('admin.mahasiswa.index')
-            ->with('success', 'Mahasiswa berhasil ditambahkan.');
+            ->with('success', 'Mahasiswa berhasil ditambahkan.')
+            ->with('kredensial_sementara', [
+                'username' => $validated['nim'],
+                'password' => $passwordSementara,
+            ]);
     }
 
 
@@ -241,14 +249,21 @@ class MahasiswaController extends Controller
 
     public function resetPassword($id_mhs)
     {
-    $mahasiswa = Mahasiswa::findOrFail($id_mhs);
+        $mahasiswa = Mahasiswa::with('user')->findOrFail($id_mhs);
+        abort_unless($mahasiswa->user, 404);
 
-    $mahasiswa->user->update([
-        'password' => Hash::make('mhs12354'),
-    ]);
+        $passwordSementara = Str::random(16);
+        $mahasiswa->user->update([
+            'password' => Hash::make($passwordSementara),
+            'must_change_password' => true,
+        ]);
 
-    return redirect()
-        ->route('admin.mahasiswa.index')
-        ->with('success', 'Password mahasiswa berhasil direset ke mhs12354.');
+        return redirect()
+            ->route('admin.mahasiswa.index')
+            ->with('success', 'Password mahasiswa berhasil direset.')
+            ->with('kredensial_sementara', [
+                'username' => $mahasiswa->user->username,
+                'password' => $passwordSementara,
+            ]);
     }
 }

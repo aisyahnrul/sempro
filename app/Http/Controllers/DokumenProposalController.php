@@ -12,7 +12,7 @@ class DokumenProposalController extends Controller {
         $allowed=false;
         if($user->hasRole('mahasiswa') && (int)$mhs->id_user===(int)$user->id_user) $allowed=true;
         if($user->hasRole('dosen') && $user->dosen && $user->dosen->bimbingan()->where('id_mhs',$mhs->id_mhs)->exists()) $allowed=true;
-        if($user->hasRole('admin') && $mhs->id_prodi) $allowed=true; // v2 hanya satu prodi
+        // if($user->hasRole('admin') && $mhs->id_prodi) $allowed=true; // ini admin bisa akses propopsal dan lihat proposal punya mahasiswa
         if($user->aktifKaprodi() && $mhs->id_prodi && RiwayatJabatan::aktif()
               ->where('jabatan','kaprodi')->where('id_dosen',$user->dosen->id_dosen)
               ->where('id_prodi',$mhs->id_prodi)->exists()) $allowed=true;

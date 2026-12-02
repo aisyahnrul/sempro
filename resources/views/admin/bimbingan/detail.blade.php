@@ -25,6 +25,53 @@
                 <div class="space-y-2"><label for="dosenSearch" class="block text-xs font-bold uppercase tracking-widest text-slate-600">Pilih dosen <span class="text-rose-500">*</span></label>
                     <div data-searchable-select class="relative"><input id="dosenSearch" data-select-search type="search" autocomplete="off" aria-expanded="false" aria-controls="dosenOptions" placeholder="Cari nama atau NIP dosen..." class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"><input type="hidden" name="id_dosen" data-select-value value="{{ old('id_dosen') }}"><div id="dosenOptions" data-select-options class="absolute z-30 mt-2 hidden max-h-64 w-full overflow-y-auto rounded-2xl border border-violet-200 bg-white p-2 shadow-2xl">@foreach($dosen as $dsn)<button type="button" data-option-id="{{ $dsn->id_dosen }}" data-option-search="{{ mb_strtolower($dsn->nama.' '.$dsn->nip) }}" data-option-label="{{ $dsn->nama }}" class="flex w-full flex-col gap-1 rounded-xl px-4 py-3 text-left hover:bg-violet-50"><strong class="text-sm text-slate-900">{{ $dsn->nama }}</strong><span class="text-xs text-slate-500">NIP {{ $dsn->nip }}</span></button>@endforeach<div data-select-empty class="hidden px-4 py-3 text-xs text-slate-500">Dosen tidak ditemukan.</div></div></div>
                     <p class="text-xs leading-6 text-slate-500">Ketuk salah satu hasil pencarian agar pilihan tersimpan.</p></div>
+                
+{{-- KAPRODI PENGAMBIL KEPUTUSAN --}}
+<div class="mt-5 space-y-2">
+    <label class="block text-xs font-bold uppercase tracking-widest text-slate-600">
+        Kaprodi yang Menetapkan
+        <span class="text-rose-500">*</span>
+    </label>
+
+    <select name="decided_by" required
+        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100">
+
+        <option value="">Pilih Kaprodi</option>
+
+        @foreach($kaprodiPenetapan as $jabatan)
+            @if($jabatan->dosen && $jabatan->dosen->id_user)
+                <option
+                    value="{{ $jabatan->dosen->id_user }}"
+                    @selected(old('decided_by') == $jabatan->dosen->id_user)
+                >
+                    {{ $jabatan->dosen->nama }}
+                </option>
+            @endif
+        @endforeach
+    </select>
+
+    <p class="text-xs text-slate-500">
+        Pilih Kaprodi aktif yang telah menetapkan dosen pembimbing.
+    </p>
+</div>
+        <div class="mt-5 rounded-2xl border border-violet-200 bg-violet-50 p-4">
+            <label class="flex cursor-pointer items-start gap-3">
+                <input
+                    type="checkbox"
+                    name="keputusan_kaprodi_dikonfirmasi"
+                    value="1"
+                    required
+                    @checked(old('keputusan_kaprodi_dikonfirmasi'))
+                    class="mt-1 h-4 w-4 rounded border-violet-300 text-violet-700"
+                >
+
+                <span class="text-sm leading-6 text-slate-700">
+                    Saya mengonfirmasi bahwa penetapan dosen pembimbing
+                    ini sudah diputuskan oleh Kaprodi dan saya hanya
+                    mencatat hasil keputusan tersebut ke SIPOLAR.
+                </span>
+            </label>
+        </div>
                 <div class="mt-6 flex flex-wrap gap-3"><button type="submit" class="rounded-xl bg-violet-700 px-6 py-3 text-xs font-extrabold text-white hover:bg-violet-800">Pilih pembimbing</button><a href="{{ route('admin.bimbingan.index') }}" class="rounded-xl border border-slate-200 px-6 py-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50">Batal</a></div>
             </form>
         @endif

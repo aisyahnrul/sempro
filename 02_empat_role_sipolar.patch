@@ -1,0 +1,160 @@
+--- a/app/Http/Controllers/Admin/DosenController.php
++++ b/app/Http/Controllers/Admin/DosenController.php
+@@ -64,10 +64,10 @@
+                     'username' => $validated['nip'],
+                     'password' => Hash::make($passwordSementara),
+                     'must_change_password' => true,
+-                    'role_legacy' => 'dosen',
++                    'role_legacy' => 'dosbing',
+                 ]);
+ 
+-                $user->assignRole('dosen');
++                $user->assignRole('dosbing');
+ 
+                 Dosen::create([
+                     'id_user' => $user->id_user,
+--- a/app/Http/Controllers/AuthController.php
++++ b/app/Http/Controllers/AuthController.php
+@@ -26,7 +26,7 @@
+ 
+             if ($user->aktifKaprodi()) return redirect()->route('kaprodi.dashboard');
+             if ($user->hasRole('admin')) return redirect()->route('admin.dashboard');
+-            if ($user->hasRole('dosen')) return redirect()->route('dosen.dashboard');
++            if ($user->hasRole('dosbing')) return redirect()->route('dosen.dashboard');
+             if ($user->hasRole('mahasiswa')) return redirect()->route('mahasiswa.dashboard');
+             Auth::logout();
+             $request->session()->invalidate();
+--- a/app/Http/Controllers/DokumenProposalController.php
++++ b/app/Http/Controllers/DokumenProposalController.php
+@@ -11,7 +11,7 @@
+         $mhs=$proposal->mahasiswa;
+         $allowed=false;
+         if($user->hasRole('mahasiswa') && (int)$mhs->id_user===(int)$user->id_user) $allowed=true;
+-        if($user->hasRole('dosen') && $user->dosen && $user->dosen->bimbingan()->where('id_mhs',$mhs->id_mhs)->exists()) $allowed=true;
++        if($user->hasRole('dosbing') && $user->dosen && $user->dosen->bimbingan()->where('id_mhs',$mhs->id_mhs)->exists()) $allowed=true;
+         if($user->hasRole('admin') && $mhs->id_prodi) $allowed=true; // v2 hanya satu prodi
+         if($user->aktifKaprodi() && $mhs->id_prodi && RiwayatJabatan::aktif()
+               ->where('jabatan','kaprodi')->where('id_dosen',$user->dosen->id_dosen)
+--- a/database/migrations/2026_11_27_160000_normalize_sipolar_roles.php
++++ b/database/migrations/2026_11_27_160000_normalize_sipolar_roles.php
+@@ -0,0 +1,53 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Support\Facades\DB;
++use Spatie\Permission\PermissionRegistrar;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        DB::transaction(function () {
++            $old = DB::table('roles')->where('name', 'dosen')->where('guard_name', 'web')->first();
++            $new = DB::table('roles')->where('name', 'dosbing')->where('guard_name', 'web')->first();
++
++            if ($old && ! $new) {
++                DB::table('roles')->where('id', $old->id)->update(['name' => 'dosbing']);
++            } elseif ($old && $new) {
++                // Preserve users/permissions if both roles exist.
++                foreach (DB::table('model_has_roles')->where('role_id', $old->id)->get() as $row) {
++                    DB::table('model_has_roles')->insertOrIgnore([
++                        'role_id' => $new->id,
++                        'model_type' => $row->model_type,
++                        'model_id' => $row->model_id,
++                    ]);
++                }
++                foreach (DB::table('role_has_permissions')->where('role_id', $old->id)->get() as $row) {
++                    DB::table('role_has_permissions')->insertOrIgnore([
++                        'permission_id' => $row->permission_id,
++                        'role_id' => $new->id,
++                    ]);
++                }
++                DB::table('model_has_roles')->where('role_id', $old->id)->delete();
++                DB::table('role_has_permissions')->where('role_id', $old->id)->delete();
++                DB::table('roles')->where('id', $old->id)->delete();
++            }
++
++            $super = DB::table('roles')->where('name', 'superadmin_it')->where('guard_name', 'web')->first();
++            if ($super) {
++                if (DB::table('model_has_roles')->where('role_id', $super->id)->exists()) {
++                    throw new RuntimeException('Role superadmin_it masih terpasang pada pengguna; periksa akun tersebut sebelum menghapus role.');
++                }
++                DB::table('role_has_permissions')->where('role_id', $super->id)->delete();
++                DB::table('roles')->where('id', $super->id)->delete();
++            }
++        });
++        app(PermissionRegistrar::class)->forgetCachedPermissions();
++    }
++
++    public function down(): void
++    {
++        // No destructive automatic role rollback: this could discard later role changes.
++    }
++};
+--- a/database/seeders/SipolarRoleSeeder.php
++++ b/database/seeders/SipolarRoleSeeder.php
+@@ -20,10 +20,8 @@
+         $map = [
+             'admin'=>['users.manage','bimbingan.record','bimbingan.view.all','pergantian.monitor','jadwal.manage','monitoring.view'],
+             'kaprodi'=>['bimbingan.view.all','pergantian.monitor','pergantian.decide','monitoring.view'],
+-            'dosen'=>['proposal.review','proposal.approve'],
++            'dosbing'=>['proposal.review','proposal.approve'],
+             'mahasiswa'=>['pergantian.request','proposal.submit'],
+-            // dashboard IT belum dibangun; tidak diberikan akses akademik otomatis
+-            'superadmin_it'=>['jabatan.manage','users.manage'],
+         ];
+         foreach ($map as $role=>$names) {
+             Role::firstOrCreate(['name'=>$role,'guard_name'=>'web'])->syncPermissions($names);
+@@ -31,8 +29,8 @@
+         User::query()->whereNotNull('role_legacy')->orderBy('id_user')->chunkById(100, function ($users) {
+             foreach ($users as $user) {
+                 $old = $user->role_legacy;
+-                if (in_array($old,['admin','dosen','mahasiswa'],true)) {
+-                    $user->assignRole($old);
++                if (in_array($old,['admin','dosen','dosbing','mahasiswa'],true)) {
++                    $user->assignRole($old === 'dosen' ? 'dosbing' : $old);
+                 }
+             }
+         }, 'id_user');
+--- a/resources/views/kaprodi/dashboard.blade.php
++++ b/resources/views/kaprodi/dashboard.blade.php
+@@ -194,7 +194,7 @@
+             </a>
+ 
+             {{-- DASHBOARD DOSEN --}}
+-            @if(auth()->user()->hasRole('dosen'))
++            @if(auth()->user()->hasRole('dosbing'))
+                 <a href="{{ route('dosen.dashboard') }}"
+                    class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg">
+ 
+--- a/resources/views/layouts/app.blade.php
++++ b/resources/views/layouts/app.blade.php
+@@ -17,7 +17,7 @@
+ 
+     // Role menggunakan Spatie
+     $isAdmin = $user->hasRole('admin');
+-    $isDosen = $user->hasRole('dosen');
++    $isDosen = $user->hasRole('dosbing');
+     $isMahasiswa = $user->hasRole('mahasiswa');
+     $isKaprodi = $user->aktifKaprodi();
+ 
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -21,7 +21,7 @@
+         $user=auth()->user();
+         if ($user->aktifKaprodi()) return redirect()->route('kaprodi.dashboard');
+         if ($user->hasRole('admin')) return redirect()->route('admin.dashboard');
+-        if ($user->hasRole('dosen')) return redirect()->route('dosen.dashboard');
++        if ($user->hasRole('dosbing')) return redirect()->route('dosen.dashboard');
+         if ($user->hasRole('mahasiswa')) return redirect()->route('mahasiswa.dashboard');
+     }
+     return view('welcome');
+@@ -92,7 +92,7 @@
+ 
+ 
+ // Dashboard Dosen
+-Route::middleware(['auth', 'role:dosen'])->group(function () {
++Route::middleware(['auth', 'role:dosbing'])->group(function () {
+ 
+     Route::get('/dosen/dashboard', [DosenBimbinganController::class, 'dashboard'])
+         ->name('dosen.dashboard');

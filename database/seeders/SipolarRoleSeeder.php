@@ -22,8 +22,6 @@ class SipolarRoleSeeder extends Seeder {
             'kaprodi'=>['bimbingan.view.all','pergantian.monitor','pergantian.decide','monitoring.view'],
             'dosen'=>['proposal.review','proposal.approve'],
             'mahasiswa'=>['pergantian.request','proposal.submit'],
-            // dashboard IT belum dibangun; tidak diberikan akses akademik otomatis
-            'superadmin_it'=>['jabatan.manage','users.manage'],
         ];
         foreach ($map as $role=>$names) {
             Role::firstOrCreate(['name'=>$role,'guard_name'=>'web'])->syncPermissions($names);

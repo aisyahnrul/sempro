@@ -12,8 +12,10 @@ use App\Models\RiwayatBimbingan;
 use App\Models\PengajuanGantiBimbingan;
 use App\Models\Prodi;
 use Illuminate\Validation\Rule;
+use app\Models\Review;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class DosenController extends Controller
 {
@@ -56,10 +58,13 @@ class DosenController extends Controller
                 ],
             ]);
 
-            DB::transaction(function () use ($validated) {
+            $passwordSementara = Str::random(16);
+
+            DB::transaction(function () use ($validated, $passwordSementara) {
                 $user = User::create([
                     'username' => $validated['nip'],
-                    'password' => Hash::make('dosen12354'),
+                    'password' => Hash::make($passwordSementara),
+                    'must_change_password' => true,
                     'role_legacy' => 'dosen',
                 ]);
 
@@ -76,7 +81,11 @@ class DosenController extends Controller
 
             return redirect()
                 ->route('admin.dosen.index')
-                ->with('success', 'Dosen berhasil ditambahkan.');
+                ->with('success', 'Dosen berhasil ditambahkan.')
+                ->with('kredensial_sementara', [
+                    'username' => $validated['nip'],
+                    'password' => $passwordSementara,
+                ]);
         }
 
 
@@ -241,15 +250,22 @@ class DosenController extends Controller
     }
     public function resetPassword($id_dosen)
     {
-    $dosen = Dosen::findOrFail($id_dosen);
+        $dosen = Dosen::with('user')->findOrFail($id_dosen);
+        abort_unless($dosen->user, 404);
 
-    $dosen->user->update([
-        'password' => Hash::make('dosen12354'),
-    ]);
+        $passwordSementara = Str::random(16);
+        $dosen->user->update([
+            'password' => Hash::make($passwordSementara),
+            'must_change_password' => true,
+        ]);
 
-    return redirect()
-        ->route('admin.dosen.index')
-        ->with('success', 'Password dosen berhasil direset ke dosen12354.');
+        return redirect()
+            ->route('admin.dosen.index')
+            ->with('success', 'Password dosen berhasil direset.')
+            ->with('kredensial_sementara', [
+                'username' => $dosen->user->username,
+                'password' => $passwordSementara,
+            ]);
     }
     
 }

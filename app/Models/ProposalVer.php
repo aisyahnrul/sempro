@@ -31,7 +31,7 @@ class ProposalVer extends Model
     }
     public function uploader()
     {
-        return $this->belongsTo(User::class, 'uploaded_by', 'id');
+        return $this->belongsTo(User::class, 'uploaded_by', 'id_user');
     }
     public function reviews()
     {
