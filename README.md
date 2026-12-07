@@ -199,4 +199,4 @@ Sebelum menjalankan migration pada database berisi data, buat backup terlebih da
 
 ## Status proyek
 
-SIPOLAR V2 merupakan hasil finalisasi revisi teknis proyek magang. Repository ini disiapkan untuk peninjauan mentor dan dokumentasi pengembangan.
+SIPOLAR  merupakan hasil finalisasi revisi teknis proyek magang. Repository ini disiapkan untuk peninjauan mentor dan dokumentasi pengembangan.
