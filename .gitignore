@@ -21,3 +21,21 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+# Development backups and temporary files
+*.backup
+*.backup.*
+*.bak
+*.patch
+
+# Database exports
+*.sql
+*.sql.gz
+
+# Local environment configurations
+.env.*
+!.env.example
+
+# Temporary archives
+*.zip
+*.rar
+*.7z
