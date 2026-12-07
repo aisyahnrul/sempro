@@ -1,37 +1,37 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use App\Models\Jadwal;
+use App\Models\Mahasiswa;
 use App\Models\Proposal;
 use App\Models\StatusHistori;
 use Illuminate\Support\Facades\DB;
 
 class JadwalController extends Controller
 {
-public function index()
-{
-    // Proposal yang belum dijadwalkan
-    $proposal = Proposal::with([
-        'mahasiswa',
-        'jadwal',
-    ])->where('status', 'Disetujui')
-      ->orderByDesc('id_prop')
-      ->get();
+    public function index()
+    {
+        // Proposal yang belum dijadwalkan
+        $proposal = Proposal::with([
+            'mahasiswa',
+            'jadwal',
+        ])->where('status', 'Disetujui')
+          ->orderByDesc('id_prop')
+          ->get();
 
-    // Proposal yang sudah memiliki jadwal
-    $riwayat = Proposal::with([
-        'mahasiswa',
-        'jadwal',
-    ])->where('status', 'Terjadwal')
-      ->whereHas('jadwal')
-      ->orderByDesc('id_prop')
-      ->get();
+        // Proposal yang sudah memiliki jadwal
+        $riwayat = Proposal::with([
+            'mahasiswa',
+            'jadwal',
+        ])->where('status', 'Terjadwal')
+          ->whereHas('jadwal')
+          ->orderByDesc('id_prop')
+          ->get();
 
-    return view('admin.jadwal.index', compact('proposal', 'riwayat'));
-}
+        return view('admin.jadwal.index', compact('proposal', 'riwayat'));
+    }
 
     public function create($id)
     {
@@ -83,5 +83,15 @@ public function index()
         return redirect()
             ->route('admin.jadwal.index')
             ->with('success', 'Jadwal Sempro berhasil dibuat.');
+    }
+
+    // Jadwal seminar mahasiswa yang sedang login.
+    public function mahasiswaIndex()
+    {
+        $mahasiswa = Mahasiswa::where('id_user', auth()->id())->firstOrFail();
+
+        $proposal = $mahasiswa->proposal()->with('jadwal')->first();
+
+        return view('mahasiswa.jadwal.index', compact('proposal'));
     }
 }

@@ -4,17 +4,13 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\MahasiswaController;
 use App\Http\Controllers\Admin\DosenController;
-use App\Http\Controllers\Admin\BimbinganController;
-use App\Http\Controllers\Admin\MonitoringController;
-use App\Http\Controllers\Admin\JadwalController;
-use App\Http\Controllers\Mahasiswa\ProposalController;
-use App\Http\Controllers\Mahasiswa\PengajuanGantiBimbinganController;
-use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
-use App\Http\Controllers\Dosen\ReviewController;
+use App\Http\Controllers\JadwalController;
+use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\PasswordController;
-use App\Http\Controllers\Kaprodi\PergantianController as KaprodiPergantianController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\DokumenProposalController;
+use App\Http\Controllers\PergantianBimbinganController;
+use App\Http\Controllers\BimbinganController;
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -50,18 +46,37 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('/admin/dosen', DosenController::class)->names('admin.dosen')->middleware('can:users.manage');
     Route::put('/admin/dosen/{id_dosen}/reset-password', [DosenController::class, 'resetPassword'])
     ->name('admin.dosen.reset-password')->middleware('can:users.manage');
-    Route::get('/admin/bimbingan', [BimbinganController::class, 'index'])->name('admin.bimbingan.index');
-    Route::get('/admin/bimbingan/{id_mhs}/detail', [BimbinganController::class, 'detail'])->name('admin.bimbingan.detail');
-    Route::get('/admin/bimbingan/dosen/{id_dosen}', [BimbinganController::class, 'dosenDetail'])->name('admin.bimbingan.dosen_detail');
+    Route::get('/admin/bimbingan', [BimbinganController::class, 'index'])
+        ->name('admin.bimbingan.index')
+        ->middleware('can:bimbingan.view.all');
+    Route::post('/admin/bimbingan', [BimbinganController::class, 'store'])
+    ->name('admin.bimbingan.store')
+    ->middleware('can:bimbingan.record');
+    
+    Route::get('/admin/bimbingan/{id_mhs}/detail', [BimbinganController::class, 'detail'])
+        ->name('admin.bimbingan.detail')
+        ->middleware('can:bimbingan.view.all');
+
+    Route::get('/admin/bimbingan/dosen/{id_dosen}', [BimbinganController::class, 'dosenDetail'])
+        ->name('admin.bimbingan.dosen_detail')
+        ->middleware('can:bimbingan.view.all');
     // Pergantian langsung dan approval oleh Admin dihentikan pada V2.
     // Keputusan permohonan sekarang hanya melalui route Kaprodi.
-    Route::post('/admin/bimbingan', [BimbinganController::class, 'store'])->name('admin.bimbingan.store')->middleware('can:bimbingan.record');
-    Route::get('/admin/monitoring', [MonitoringController::class, 'index'])
-    ->name('admin.monitoring.index');
-    Route::get('/admin/jadwal', [JadwalController::class, 'index'])->name('admin.jadwal.index');
-    Route::get('/admin/jadwal/{id}/create', [JadwalController::class, 'create'])->name('admin.jadwal.create');
-    Route::post('/admin/jadwal/{id}', [JadwalController::class, 'store'])->name('admin.jadwal.store');
-    Route::get('/admin/bimbingan/pengajuan_ganti',[BimbinganController::class, 'pengajuanGanti'])->name('admin.bimbingan.pengajuan_ganti')->middleware('can:pergantian.monitor');
+    Route::get('/admin/monitoring', [ProposalController::class, 'monitoring'])
+    ->name('admin.monitoring.index')
+    ->middleware('can:monitoring.view');
+    Route::get('/admin/jadwal', [JadwalController::class, 'index'])
+        ->name('admin.jadwal.index')
+        ->middleware('can:jadwal.manage');
+
+    Route::get('/admin/jadwal/{id}/create', [JadwalController::class, 'create'])
+        ->name('admin.jadwal.create')
+        ->middleware('can:jadwal.manage');
+
+    Route::post('/admin/jadwal/{id}', [JadwalController::class, 'store'])
+        ->name('admin.jadwal.store')
+        ->middleware('can:jadwal.manage');
+    Route::get('/admin/bimbingan/pengajuan_ganti',[PergantianBimbinganController::class, 'pengajuanGanti'])->name('admin.bimbingan.pengajuan_ganti')->middleware('can:pergantian.monitor');
 });
 
 
@@ -70,48 +85,74 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::view('/mahasiswa/dashboard', 'mahasiswa.dashboard')
         ->name('mahasiswa.dashboard');
 
-    Route::get('/mahasiswa/proposal', [ProposalController::class, 'index'])
-        ->name('mahasiswa.proposal.index');
+Route::get('/mahasiswa/proposal', [ProposalController::class, 'index'])
+    ->name('mahasiswa.proposal.index')
+    ->middleware('can:proposal.submit');
 
-    Route::get('/mahasiswa/proposal/create', [ProposalController::class, 'create'])
-        ->name('mahasiswa.proposal.create');
+Route::get('/mahasiswa/proposal/create', [ProposalController::class, 'create'])
+    ->name('mahasiswa.proposal.create')
+    ->middleware('can:proposal.submit');
 
-    Route::post('/mahasiswa/proposal', [ProposalController::class, 'store'])
-        ->name('mahasiswa.proposal.store');
-    Route::get('/mahasiswa/proposal/revisi', [ProposalController::class, 'revisi'])
-    ->name('mahasiswa.proposal.revisi');
+Route::post('/mahasiswa/proposal', [ProposalController::class, 'store'])
+    ->name('mahasiswa.proposal.store')
+    ->middleware('can:proposal.submit');
 
-    Route::post('/mahasiswa/proposal/revisi', [ProposalController::class, 'uploadRevisi'])
-        ->name('mahasiswa.proposal.uploadRevisi');
-    Route::get('/mahasiswa/jadwal', [ProposalController::class, 'jadwal'])
-    ->name('mahasiswa.jadwal.index');
-    Route::get('/mahasiswa/ganti-dosen',[PengajuanGantiBimbinganController::class, 'create'])->name('mahasiswa.bimbingan-ganti.create');    
-    Route::post('/mahasiswa/ganti-dosen',[PengajuanGantiBimbinganController::class, 'store'])->name('mahasiswa.bimbingan-ganti.store');
+Route::get('/mahasiswa/proposal/revisi', [ProposalController::class, 'revisi'])
+    ->name('mahasiswa.proposal.revisi')
+    ->middleware('can:proposal.submit');
 
+Route::post('/mahasiswa/proposal/revisi', [ProposalController::class, 'uploadRevisi'])
+    ->name('mahasiswa.proposal.uploadRevisi')
+    ->middleware('can:proposal.submit');
+Route::get('/mahasiswa/jadwal', [JadwalController::class, 'mahasiswaIndex'])
+    ->name('mahasiswa.jadwal.index')
+    ->middleware('can:jadwal.view.own');
+
+Route::get(
+    '/mahasiswa/ganti-dosen',
+    [PergantianBimbinganController::class, 'create']
+)
+->middleware('can:pergantian.request')
+->name('mahasiswa.bimbingan-ganti.create');
+
+Route::post(
+    '/mahasiswa/ganti-dosen',
+    [PergantianBimbinganController::class, 'store']
+)
+->middleware('can:pergantian.request')
+->name('mahasiswa.bimbingan-ganti.store');
 });
 
 
 // Dashboard Dosen
 Route::middleware(['auth', 'role:dosen'])->group(function () {
 
-    Route::get('/dosen/dashboard', [DosenBimbinganController::class, 'dashboard'])
-        ->name('dosen.dashboard');
-    Route::get('/dosen/bimbingan', [DosenBimbinganController::class, 'index'])->name('dosen.bimbingan.index');
-    Route::get('/dosen/review/{id}', [ReviewController::class, 'show'])
-    ->name('dosen.review.show');
-    Route::get('/dosen/review/file/{id_ver}', [ReviewController::class, 'file'])
-        ->name('dosen.review.file');    
-    Route::post('/dosen/review/{id}', [ReviewController::class, 'store'])
-    ->name('dosen.review.store');
+    Route::get('/dosen/dashboard', [BimbinganController::class, 'dosenDashboard'])
+        ->name('dosen.dashboard')
+        ->middleware('can:bimbingan.view.own');
+
+    Route::get('/dosen/bimbingan', [BimbinganController::class, 'dosenIndex'])
+        ->name('dosen.bimbingan.index')
+        ->middleware('can:bimbingan.view.own');
+    Route::get('/dosen/review/{id}', [ProposalController::class, 'reviewShow'])
+        ->name('dosen.review.show')
+        ->middleware('can:proposal.review');
+
+    Route::get('/dosen/review/file/{id_ver}', [ProposalController::class, 'reviewFile'])
+        ->name('dosen.review.file')
+        ->middleware('can:proposal.review');
+
+    Route::post('/dosen/review/{id}', [ProposalController::class, 'reviewStore'])
+        ->name('dosen.review.store');
 });
 
-// Keputusan akademik Kaprodi: permission dan jabatan aktif diperiksa kembali di controller.
+// Keputusan akademik Kaprodi: role, permission, dan kesesuaian prodi diperiksa di controller dan middleware.
 Route::middleware(['auth', 'role:kaprodi','can:pergantian.decide'])->prefix('kaprodi')->name('kaprodi.')->group(function () {
-    Route::get('/dashboard',[KaprodiPergantianController::class,'dashboard'])->name('dashboard');
-    Route::get('/pergantian',[KaprodiPergantianController::class,'index'])->name('pergantian.index');
-    Route::get('/pergantian/{id_pengajuan}',[KaprodiPergantianController::class,'show'])->name('pergantian.show');
-    Route::put('/pergantian/{id_pengajuan}/setujui',[KaprodiPergantianController::class,'setujui'])->name('pergantian.setujui');
-    Route::put('/pergantian/{id_pengajuan}/tolak',[KaprodiPergantianController::class,'tolak'])->name('pergantian.tolak');
+    Route::get('/dashboard',[PergantianBimbinganController::class,'dashboard'])->name('dashboard');
+    Route::get('/pergantian',[PergantianBimbinganController::class,'index'])->name('pergantian.index');
+    Route::get('/pergantian/{id_pengajuan}',[PergantianBimbinganController::class,'show'])->name('pergantian.show');
+    Route::put('/pergantian/{id_pengajuan}/setujui',[PergantianBimbinganController::class,'setujui'])->name('pergantian.setujui');
+    Route::put('/pergantian/{id_pengajuan}/tolak',[PergantianBimbinganController::class,'tolak'])->name('pergantian.tolak');
 });
 Route::middleware('auth')->group(function () {
     Route::get('/notifikasi',[NotifikasiController::class,'index'])->name('notifikasi.index');

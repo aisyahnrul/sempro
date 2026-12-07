@@ -5,17 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Dosen;
-use App\Models\User;
 use App\Models\Bimbingan;
-use App\Models\Revisi;
 use App\Models\RiwayatBimbingan;
 use App\Models\PengajuanGantiBimbingan;
 use App\Models\Prodi;
 use Illuminate\Validation\Rule;
-use app\Models\Review;
-use Illuminate\Support\Facades\Hash;
+use App\Models\Review;
+use App\Models\Jadwal;
+use App\Models\ProposalVer;
+use App\Models\StatusHistori;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use App\Services\UserService;
 
 class DosenController extends Controller
 {
@@ -41,7 +41,7 @@ class DosenController extends Controller
      * Store a newly created resource in storage.
      */
     
-        public function store(Request $request)
+        public function store(Request $request, UserService $userService)
         {
             $validated = $request->validate([
                 'nip' => [
@@ -58,17 +58,9 @@ class DosenController extends Controller
                 ],
             ]);
 
-            $passwordSementara = Str::random(16);
-
-            DB::transaction(function () use ($validated, $passwordSementara) {
-                $user = User::create([
-                    'username' => $validated['nip'],
-                    'password' => Hash::make($passwordSementara),
-                    'must_change_password' => true,
-                    'role_legacy' => 'dosen',
-                ]);
-
-                $user->assignRole('dosen');
+            $passwordSementara = DB::transaction(function () use ($validated, $userService) {
+                $account = $userService->createAccount($validated['nip'], 'dosen');
+                $user = $account['user'];
 
                 Dosen::create([
                     'id_user' => $user->id_user,
@@ -77,6 +69,8 @@ class DosenController extends Controller
                     'max_bimbingan' => $validated['max_bimbingan'],
                     'id_prodi' => $validated['id_prodi'],
                 ]);
+
+                return $account['password'];
             });
 
             return redirect()
@@ -97,20 +91,10 @@ class DosenController extends Controller
     {
         $dosen = Dosen::with(['user', 'prodi'])->findOrFail($id);
 
-        $riwayatKaprodi = $dosen->riwayatJabatan()
-            ->with('prodi')
-            ->where('jabatan', 'kaprodi')
-            ->orderByDesc('tanggal_mulai')
-            ->get();
-
-        $kaprodiAktif = $dosen->riwayatJabatan()
-            ->where('jabatan', 'kaprodi')
-            ->aktif()
-            ->exists();
+        $kaprodiAktif = $dosen->user?->aktifKaprodi() ?? false;
 
         return view('admin.dosen.show', compact(
             'dosen',
-            'riwayatKaprodi',
             'kaprodiAktif'
         ));
     }
@@ -124,10 +108,7 @@ class DosenController extends Controller
 
         $prodi = Prodi::orderBy('nama_prodi')->get();
 
-        $kaprodiAktif = $dosen->riwayatJabatan()
-            ->where('jabatan', 'kaprodi')
-            ->aktif()
-            ->exists();
+        $kaprodiAktif = $dosen->user?->aktifKaprodi() ?? false;
 
         return view('admin.dosen.edit', compact(
             'dosen',
@@ -160,10 +141,7 @@ class DosenController extends Controller
             ],
         ]);
 
-        $sedangKaprodi = $dosen->riwayatJabatan()
-            ->where('jabatan', 'kaprodi')
-            ->aktif()
-            ->exists();
+        $sedangKaprodi = $dosen->user?->aktifKaprodi() ?? false;
 
         if (
             $sedangKaprodi &&
@@ -228,11 +206,22 @@ class DosenController extends Controller
             ->route('admin.dosen.index')
             ->with('error', 'Dosen tidak dapat dihapus karena masih terkait pengajuan pergantian dosen pembimbing.');
     }
-    if ($dosen->riwayatJabatan()->exists()) {
-    return back()->with(
-        'error',
-        'Dosen memiliki riwayat jabatan dan tidak dapat dihapus langsung.'
-    );}
+    if ($dosen->user?->aktifKaprodi()) {
+        return back()->with('error', 'Akun dengan role Kaprodi tidak dapat dihapus.');
+    }
+
+    // Lindungi identitas pengguna yang tercatat dalam transaksi akademik.
+    $idUser = $dosen->user?->id_user;
+    if ($idUser !== null && (
+        Bimbingan::where('assigned_by', $idUser)->orWhere('decided_by', $idUser)->exists()
+        || PengajuanGantiBimbingan::where('reviewed_by', $idUser)->exists()
+        || RiwayatBimbingan::where('changed_by', $idUser)->exists()
+        || StatusHistori::where('changed_by', $idUser)->exists()
+        || Jadwal::where('created_by', $idUser)->exists()
+        || ProposalVer::where('upload_by', $idUser)->exists()
+    )) {
+        return back()->with('error', 'Akun dosen masih tercatat dalam transaksi akademik dan tidak dapat dihapus.');
+    }
 
     DB::transaction(function () use ($dosen) {
         $user = $dosen->user;
@@ -248,24 +237,19 @@ class DosenController extends Controller
         ->route('admin.dosen.index')
         ->with('success', 'Data dosen berhasil dihapus.');
     }
-    public function resetPassword($id_dosen)
+    public function resetPassword($id_dosen, UserService $userService)
     {
         $dosen = Dosen::with('user')->findOrFail($id_dosen);
         abort_unless($dosen->user, 404);
 
-        $passwordSementara = Str::random(16);
-        $dosen->user->update([
-            'password' => Hash::make($passwordSementara),
-            'must_change_password' => true,
-        ]);
-
+        $passwordSementara = $userService->resetPassword($dosen->user);
         return redirect()
-            ->route('admin.dosen.index')
-            ->with('success', 'Password dosen berhasil direset.')
-            ->with('kredensial_sementara', [
-                'username' => $dosen->user->username,
-                'password' => $passwordSementara,
-            ]);
+        ->route('admin.dosen.index')
+        ->with('success', 'Password dosen berhasil direset.')
+        ->with('kredensial_sementara', [
+            'username' => $dosen->user->username,
+            'password' => $passwordSementara,
+        ]);
     }
     
 }

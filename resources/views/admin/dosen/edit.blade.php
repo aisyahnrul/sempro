@@ -46,9 +46,8 @@
 
         @if($kaprodiAktif)
             <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                Dosen ini sedang menjabat Kaprodi. Perubahan program studi
-                tidak diperbolehkan sebelum masa jabatannya diakhiri
-                melalui mekanisme penetapan jabatan.
+                Dosen ini memiliki role Kaprodi. Program studi tidak dapat diubah
+                selama role tersebut masih diberikan kepada akun ini.
             </div>
         @endif
 

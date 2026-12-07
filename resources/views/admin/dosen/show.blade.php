@@ -3,7 +3,7 @@
 
 @section('title', 'Detail Dosen')
 @section('page-title', 'Detail Dosen')
-@section('page-subtitle', 'Informasi dosen dan riwayat jabatan')
+@section('page-subtitle', 'Informasi dosen dan role dalam sistem')
 
 @section('content')
 <div class="mx-auto max-w-6xl space-y-6">
@@ -23,7 +23,7 @@
 
                 @if($kaprodiAktif)
                     <span class="rounded-full bg-amber-100 px-4 py-2 text-xs font-bold text-amber-800">
-                        Kaprodi Aktif
+                        Kaprodi
                     </span>
                 @endif
             </div>
@@ -35,7 +35,7 @@
                 ['Username', $dosen->user?->username ?? '-'],
                 ['Maksimal Bimbingan', $dosen->max_bimbingan . ' mahasiswa'],
                 ['Program Studi', $dosen->prodi?->nama_prodi ?? 'Belum ditetapkan'],
-                ['Jabatan', $kaprodiAktif ? 'Ketua Program Studi (Kaprodi)' : 'Dosen Pembimbing'],
+                ['Role dalam sistem', $kaprodiAktif ? 'Dosen dan Kaprodi' : 'Dosen'],
             ] as [$label, $value])
 
                 <div class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -63,71 +63,5 @@
         </div>
     </section>
 
-    {{-- RIWAYAT JABATAN --}}
-    <section class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
-        <h3 class="text-lg font-extrabold text-[#302258]">
-            Riwayat Jabatan Kaprodi
-        </h3>
-
-        <p class="mt-2 text-sm text-slate-500">
-            Riwayat penetapan dosen sebagai Ketua Program Studi.
-        </p>
-
-        <div class="mt-6 overflow-x-auto">
-            <table class="w-full min-w-[600px] text-left text-sm">
-                <thead class="bg-slate-50 text-slate-500">
-                    <tr>
-                        <th class="px-4 py-3">Jabatan</th>
-                        <th class="px-4 py-3">Prodi</th>
-                        <th class="px-4 py-3">Mulai</th>
-                        <th class="px-4 py-3">Selesai</th>
-                        <th class="px-4 py-3">Status</th>
-                    </tr>
-                </thead>
-
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($riwayatKaprodi as $riwayat)
-                        @php
-                            $aktif = $riwayat->tanggal_mulai->lte(today())
-                                && (
-                                    !$riwayat->tanggal_selesai ||
-                                    $riwayat->tanggal_selesai->gte(today())
-                                );
-                        @endphp
-
-                        <tr>
-                            <td class="px-4 py-4 font-semibold">
-                                Ketua Program Studi
-                            </td>
-
-                            <td class="px-4 py-4">
-                                {{ $riwayat->prodi?->nama_prodi ?? '-' }}
-                            </td>
-
-                            <td class="px-4 py-4">
-                                {{ $riwayat->tanggal_mulai->format('d/m/Y') }}
-                            </td>
-
-                            <td class="px-4 py-4">
-                                {{ $riwayat->tanggal_selesai?->format('d/m/Y') ?? '-' }}
-                            </td>
-
-                            <td class="px-4 py-4">
-                                <span class="rounded-full px-3 py-1 text-xs font-bold {{ $aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
-                                    {{ $aktif ? 'Aktif' : 'Selesai' }}
-                                </span>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-4 py-8 text-center text-slate-500">
-                                Belum pernah menjabat sebagai Kaprodi.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
 </div>
 @endsection

@@ -178,7 +178,7 @@
                 </section>
             @endif
             <div class="rounded-2xl border border-violet-100 bg-violet-50/70 px-5 py-4 text-xs leading-6 text-violet-900">
-                <p class="font-extrabold">Ketentuan SIPOLAR V2</p>
+                <p class="font-extrabold">Ketentuan SIPOLAR</p>
                 <p class="mt-1">Pergantian pembimbing hanya dapat diproses sebelum proposal mendapat ACC. Sistem memeriksa kembali status proposal saat keputusan disimpan.</p>
             </div>
         </div>

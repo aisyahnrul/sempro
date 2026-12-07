@@ -55,10 +55,10 @@ class User extends Authenticatable
         return $this->hasOne(Mahasiswa::class, 'id_user', 'id_user');
     }
     public function getDefaultGuardName(): string { return 'web'; }
-    public function aktifKaprodi(): bool {
-        return $this->hasRole('kaprodi') && $this->dosen &&
-            \App\Models\RiwayatJabatan::aktif()
-                ->where('jabatan','kaprodi')->where('id_dosen',$this->dosen->id_dosen)->exists();
+    public function aktifKaprodi(): bool
+    {
+        return $this->hasRole('kaprodi')
+            && $this->dosen()->exists();
     }
 
     public function dosen(){

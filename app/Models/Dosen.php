@@ -27,7 +27,6 @@ class Dosen extends Model
         return $this->hasMany(Bimbingan::class, 'id_dosen', 'id_dosen');
     }
     public function prodi(){ return $this->belongsTo(Prodi::class,'id_prodi','id_prodi'); }
-    public function riwayatJabatan(){ return $this->hasMany(RiwayatJabatan::class,'id_dosen','id_dosen'); }
     public function review(){
         return $this->hasMany(Review::class, 'id_dosen', 'id_dosen');
     }

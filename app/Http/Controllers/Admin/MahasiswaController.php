@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Mahasiswa;
-use App\Models\User;
 use App\Models\Bimbingan;
 use App\Models\Proposal;
 use App\Models\ProposalVer;
@@ -18,8 +17,7 @@ use App\Models\Prodi;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-
+use App\Services\UserService;
 class MahasiswaController extends Controller
 {
     /**
@@ -45,7 +43,7 @@ class MahasiswaController extends Controller
      * Store a newly created resource in storage.
      */
 
-    public function store(Request $request)
+    public function store(Request $request, UserService $userService)
     {
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
@@ -67,18 +65,12 @@ class MahasiswaController extends Controller
             ],
         ]);
 
-        $passwordSementara = Str::random(16);
+        $passwordSementara = DB::transaction(function () use ($validated, $userService) {
+            $account = $userService->createAccount(
+                $validated['nim'], 'mahasiswa'
+            );
 
-        DB::transaction(function () use ($validated, $passwordSementara) {
-            $user = User::create([
-                'username' => $validated['nim'],
-                'password' => Hash::make($passwordSementara),
-                'must_change_password' => true,
-                'role_legacy' => 'mahasiswa',
-            ]);
-
-            $user->assignRole('mahasiswa');
-
+            $user = $account['user'];
             Mahasiswa::create([
                 'id_user' => $user->id_user,
                 'nama' => $validated['nama'],
@@ -247,16 +239,12 @@ class MahasiswaController extends Controller
         ->with('success', 'Data mahasiswa dan seluruh data terkait berhasil dihapus.');
     }
 
-    public function resetPassword($id_mhs)
+    public function resetPassword($id_mhs, UserService $userService)
     {
         $mahasiswa = Mahasiswa::with('user')->findOrFail($id_mhs);
         abort_unless($mahasiswa->user, 404);
 
-        $passwordSementara = Str::random(16);
-        $mahasiswa->user->update([
-            'password' => Hash::make($passwordSementara),
-            'must_change_password' => true,
-        ]);
+        $passwordSementara = $userService->resetPassword($mahasiswa->user);
 
         return redirect()
             ->route('admin.mahasiswa.index')

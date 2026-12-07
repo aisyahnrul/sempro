@@ -38,13 +38,13 @@
 
         <option value="">Pilih Kaprodi</option>
 
-        @foreach($kaprodiPenetapan as $jabatan)
-            @if($jabatan->dosen && $jabatan->dosen->id_user)
+        @foreach($kaprodiPenetapan as $kaprodi)
+            @if($kaprodi->dosen && $kaprodi->dosen->id_user)
                 <option
-                    value="{{ $jabatan->dosen->id_user }}"
-                    @selected(old('decided_by') == $jabatan->dosen->id_user)
+                    value="{{ $kaprodi->dosen->id_user }}"
+                    @selected(old('decided_by') == $kaprodi->dosen->id_user)
                 >
-                    {{ $jabatan->dosen->nama }}
+                    {{ $kaprodi->dosen->nama }}
                 </option>
             @endif
         @endforeach
