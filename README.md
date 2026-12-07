@@ -12,8 +12,6 @@
 
 SIPOLAR merupakan aplikasi berbasis web yang dikembangkan sebagai proyek magang untuk mendukung proses pengajuan Seminar Proposal (SEMPRO). Sistem membantu pengelolaan data akademik, pencatatan penetapan pembimbing, pengajuan dan revisi proposal, pergantian pembimbing, serta penjadwalan seminar.
 
-Versi 2 berfokus pada penyederhanaan struktur controller berdasarkan proses bisnis, sentralisasi pengelolaan akun, dan pemisahan kewenangan administratif serta akademik melalui Role-Based Access Control (RBAC).
-
 ## Fitur dan hak akses
 
 | Role | Kewenangan utama |
@@ -58,26 +56,6 @@ Sistem mempertahankan riwayat status proposal, versi dokumen, pergantian pembimb
 | `SipolarRoleSeeder` | Konfigurasi role dan permission. |
 
 Controller berada pada `app/Http/Controllers`, service pada `app/Services`, model pada `app/Models`, dan tampilan Blade pada `resources/views`.
-
-### Matriks RBAC
-
-| Permission | Admin | Kaprodi | Dosen | Mahasiswa |
-| --- | :---: | :---: | :---: | :---: |
-| `users.manage` | ✓ | – | – | – |
-| `bimbingan.record` | ✓ | – | – | – |
-| `bimbingan.view.all` | ✓ | ✓ | – | – |
-| `bimbingan.view.own` | – | – | ✓ | – |
-| `pergantian.monitor` | ✓ | ✓ | – | – |
-| `pergantian.decide` | – | ✓ | – | – |
-| `pergantian.request` | – | – | – | ✓ |
-| `proposal.submit` | – | – | – | ✓ |
-| `proposal.review` | – | – | ✓ | – |
-| `proposal.approve` | – | – | ✓ | – |
-| `jadwal.manage` | ✓ | – | – | – |
-| `jadwal.view.own` | – | – | – | ✓ |
-| `monitoring.view` | ✓ | ✓ | – | – |
-
-Matriks memuat 13 permission yang dikonfigurasi pada seeder. Pengguna dengan role `kaprodi` dan `dosen` memperoleh gabungan permission kedua role tersebut. Akses aktual juga dibatasi oleh relasi akademik, cakupan prodi, dan validasi pada proses bisnis terkait.
 
 ## Panduan instalasi lokal
 
@@ -133,7 +111,7 @@ php artisan db:seed --class=SipolarRoleSeeder
 php artisan permission:cache-reset
 ```
 
-Seeder menyiapkan empat role dan 13 permission. Seeder tidak membuat akun awal atau data program studi pada database kosong.
+Seeder menyiapkan role dan permission. Seeder tidak membuat akun awal atau data program studi pada database kosong.
 
 ### 5. Inisialisasi program studi dan Admin pertama
 
