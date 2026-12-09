@@ -3,16 +3,16 @@
 
 @section('title', 'Ajukan Proposal')
 @section('page-title', 'Ajukan Proposal')
-@section('page-subtitle', 'Sistem Pengajuan Proposal SEMPRO')
+@section('page-subtitle', 'Lengkapi data dan unggah dokumen proposal.')
 
 @section('content')
 <div class="mx-auto max-w-4xl space-y-6">
 
     {{-- INFORMASI HALAMAN --}}
-    <div class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <div class="rounded-md border border-slate-200 bg-white p-6 sm:p-8">
 
         <div class="mb-7 border-b border-slate-100 pb-6">
-            <h2 class="text-xl font-extrabold text-[#302258]">
+            <h2 class="text-xl font-semibold text-brand-900">
                 Form Pengajuan Proposal
             </h2>
 
@@ -24,8 +24,8 @@
 
         {{-- ERROR VALIDASI --}}
         @if($errors->any())
-            <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-                <p class="font-bold">Periksa kembali data pengajuan:</p>
+            <div class="mb-6 rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                <p class="font-semibold">Periksa kembali data pengajuan:</p>
 
                 <ul class="mt-2 list-disc space-y-1 pl-5">
                     @foreach($errors->all() as $error)
@@ -46,7 +46,7 @@
             {{-- TAHUN AJARAN --}}
             <div>
                 <label for="tahun_ajaran_pengajuan"
-                       class="block text-sm font-bold text-slate-700">
+                       class="block text-sm font-semibold text-slate-700">
                     Tahun Ajaran Pengajuan
                 </label>
 
@@ -63,7 +63,7 @@
                     pattern="20[0-9]{2}/20[0-9]{2}"
                     maxlength="9"
                     required
-                    class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    class="mt-2 w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
 
                 @error('tahun_ajaran_pengajuan')
@@ -76,7 +76,7 @@
             {{-- SEMESTER AKADEMIK --}}
             <div>
                 <label for="semester_akademik_pengajuan"
-                       class="block text-sm font-bold text-slate-700">
+                       class="block text-sm font-semibold text-slate-700">
                     Semester Akademik
                 </label>
 
@@ -88,7 +88,7 @@
                     name="semester_akademik_pengajuan"
                     id="semester_akademik_pengajuan"
                     required
-                    class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    class="mt-2 w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
                     <option value="">Pilih Semester Akademik</option>
 
@@ -113,7 +113,7 @@
             {{-- JUDUL PROPOSAL --}}
             <div>
                 <label for="judul"
-                       class="block text-sm font-bold text-slate-700">
+                       class="block text-sm font-semibold text-slate-700">
                     Judul Proposal
                 </label>
 
@@ -125,7 +125,7 @@
                     maxlength="255"
                     placeholder="Masukkan judul proposal seminar"
                     required
-                    class="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    class="mt-2 w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
 
                 @error('judul')
@@ -138,7 +138,7 @@
             {{-- DOKUMEN PDF --}}
             <div>
                 <label for="file_proposal"
-                       class="block text-sm font-bold text-slate-700">
+                       class="block text-sm font-semibold text-slate-700">
                     Dokumen Proposal
                 </label>
 
@@ -148,7 +148,7 @@
                     id="file_proposal"
                     accept=".pdf,application/pdf"
                     required
-                    class="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-violet-100 file:px-4 file:py-2 file:font-semibold file:text-violet-700"
+                    class="mt-2 block w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-brand-100 file:px-4 file:py-2 file:font-semibold file:text-brand-700"
                 >
 
                 <p class="mt-2 text-xs text-slate-500">
@@ -163,8 +163,8 @@
             </div>
 
             {{-- INFORMASI --}}
-            <div class="rounded-2xl border border-violet-100 bg-violet-50 p-4">
-                <p class="text-xs leading-6 text-violet-800">
+            <div class="rounded-md border border-brand-100 bg-brand-50 p-4">
+                <p class="text-xs leading-6 text-brand-800">
                     Setelah dikirim, proposal akan diteruskan
                     kepada dosen pembimbing untuk ditinjau.
                     Pastikan seluruh informasi sudah benar.
@@ -176,14 +176,14 @@
 
                 <a
                     href="{{ route('mahasiswa.proposal.index') }}"
-                    class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                    class="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                     Batal
                 </a>
 
                 <button
                     type="submit"
-                    class="inline-flex items-center justify-center rounded-xl bg-violet-700 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-violet-200 transition hover:bg-violet-800"
+                    class="inline-flex items-center justify-center rounded-md bg-brand-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-800"
                 >
                     Kirim Proposal
                 </button>

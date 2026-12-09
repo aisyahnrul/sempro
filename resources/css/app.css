@@ -1,28 +1,43 @@
+
 @import "tailwindcss";
 
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";
 @source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
 
+/* SIPOLAR — Institutional Purple */
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #f6f4ff;
-  --color-brand-100: #ece8fb;
-  --color-brand-500: #8b71d9;
-  --color-brand-600: #7255c7;
-  --color-brand-700: #5e42b0;
-  --color-brand-900: #302258;
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+    /* Brand palette */
+    --color-brand-50: #f7f4fa;
+    --color-brand-100: #f0ebf6;
+    --color-brand-200: #ded4eb;
+    --color-brand-300: #c4b2da;
+    --color-brand-400: #a58ac5;
+    --color-brand-500: #8264ab;
+    --color-brand-600: #62438d;
+    --color-brand-700: #513675;
+    --color-brand-800: #402c5b;
+    --color-brand-900: #302445;
+    --color-brand-950: #21182f;
+
+    /* Neutral palette */
+    --color-canvas: #f7f8fa;
+    --color-surface: #ffffff;
+    --color-line: #e2e5ea;
+    --color-ink: #252831;
+    --color-muted: #667085;
 }
 
-
-/* Sidebar: aktifkan scroll jika layar terlalu pendek */
+/* Sidebar scrolling */
 @media (min-width: 1024px) and (max-height: 720px) {
     #sipolar-sidebar nav {
         overflow-y: auto;
     }
 }
 
-/* Hero: jangan potong konten ketika layar pendek */
+/* Landing page compatibility */
 @media (min-width: 1024px) and (max-height: 700px) {
     #landing-hero {
         height: auto;
@@ -31,17 +46,18 @@
     }
 }
 
-/* Menghormati pengaturan aksesibilitas pengguna */
+/* Scrollbar utility */
+@utility no-scrollbar {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
     }
-}
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-
-.no-scrollbar {
-    -ms-overflow-style: none;  /* IE dan Edge lama */
-    scrollbar-width: none;     /* Firefox */
 }
