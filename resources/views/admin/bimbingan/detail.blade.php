@@ -12,6 +12,10 @@
             @php $bimbingan=$mahasiswa->bimbingan->first(); @endphp
             <div class="flex flex-wrap items-center gap-4 rounded-md border border-emerald-100 bg-emerald-50/70 p-5"><span class="flex size-12 items-center justify-center rounded-md bg-white text-lg font-semibold text-emerald-700">{{ mb_strtoupper(mb_substr($bimbingan->dosen->nama,0,1)) }}</span><div><p class="text-[10px] font-medium   text-emerald-700">Pembimbing aktif</p><h4 class="mt-1 text-sm font-semibold text-slate-900">{{ $bimbingan->dosen->nama }}</h4><p class="mt-1 text-xs text-slate-500">NIP {{ $bimbingan->dosen->nip }}</p></div></div>
         <div class="mt-6 flex flex-wrap gap-3">
+            <a href="{{ route('admin.bimbingan.pergantian.create', $mahasiswa->id_mhs) }}"
+            class="rounded-md bg-brand-700 px-5 py-3 text-xs font-semibold text-white transition hover:bg-brand-800">
+                Ajukan Pergantian Pembimbing
+            </a>
             <a href="{{ route('admin.bimbingan.index') }}"
             class="rounded-md border border-slate-200 bg-white px-5 py-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
                 Kembali

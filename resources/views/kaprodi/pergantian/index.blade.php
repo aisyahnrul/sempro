@@ -71,6 +71,7 @@
                     <thead class="bg-slate-50 text-xs font-semibold text-slate-500">
                         <tr>
                             <th scope="col" class="px-6 py-4">Mahasiswa</th>
+                            <th scope="col" class="px-6 py-4">Sumber Pengajuan</th>
                             <th scope="col" class="px-5 py-4">Pembimbing Saat Pengajuan</th>
                             <th scope="col" class="px-5 py-4">Alasan Pengajuan</th>
                             <th scope="col" class="px-5 py-4">Status</th>
@@ -85,6 +86,14 @@
                                     <p class="mt-1 text-xs text-slate-500">NIM: {{ $item->mahasiswa?->nim ?? '-' }}</p>
                                     <p class="mt-1 text-xs text-slate-400">{{ $item->created_at?->format('d M Y') ?? '-' }}</p>
                                 </td>
+                                <td class="px-5 py-3 align-middle">
+                                <span class="rounded-md px-3 py-1.5 text-xs font-semibold
+                                    {{ $item->sumber === 'admin'
+                                        ? 'bg-blue-50 text-blue-700'
+                                        : 'bg-violet-50 text-violet-700' }}">
+                                    {{ $item->sumber === 'admin' ? 'Admin' : 'Mahasiswa' }}
+                                </span>
+                            </td>
                                 <td class="px-5 py-3 align-middle text-sm font-semibold text-slate-700">
                                     {{ $item->dosenSaatIni?->nama ?? '-' }}
                                 </td>

@@ -21,6 +21,8 @@ class PengajuanGantiBimbingan extends Model
         'reviewed_by',
         'reviewed_at',
         'catatan_prodi',
+        'sumber',
+        'requested_by',
     ];
 
     protected $casts = [
@@ -59,6 +61,14 @@ class PengajuanGantiBimbingan extends Model
         return $this->belongsTo(
             User::class,
             'reviewed_by',
+            'id_user'
+        );
+    }
+    public function pengaju()
+    {
+        return $this->belongsTo(
+            User::class,
+            'requested_by',
             'id_user'
         );
     }

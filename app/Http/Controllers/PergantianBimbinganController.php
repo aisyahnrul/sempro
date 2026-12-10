@@ -38,6 +38,126 @@ class PergantianBimbinganController extends Controller {
             403
         );
     }    
+    public function createByAdmin(int $id_mhs)
+    {
+        abort_unless(auth()->user()->can('pergantian.request'), 403);
+
+        $mahasiswa = Mahasiswa::with('bimbingan.dosen')
+            ->findOrFail($id_mhs);
+
+        $bimbingan = $mahasiswa->bimbingan->first();
+
+        if (! $bimbingan) {
+            return redirect()
+                ->route('admin.bimbingan.detail', $id_mhs)
+                ->with('error', 'Mahasiswa belum memiliki dosen pembimbing.');
+        }
+
+        if ($this->sudahAcc($id_mhs)) {
+            return redirect()
+                ->route('admin.bimbingan.detail', $id_mhs)
+                ->with('error', 'Pergantian pembimbing hanya dapat diajukan sebelum proposal ACC.');
+        }
+
+        $pengajuanAktif = PengajuanGantiBimbingan::where('id_mhs', $id_mhs)
+            ->where('status', 'Diajukan')
+            ->exists();
+
+        if ($pengajuanAktif) {
+            return redirect()
+                ->route('admin.bimbingan.pengajuan_ganti')
+                ->with('error', 'Masih terdapat permohonan yang menunggu keputusan Kaprodi.');
+        }
+
+        return view('admin.bimbingan.pergantian-create', compact(
+            'mahasiswa',
+            'bimbingan'
+        ));
+    }
+
+
+    public function storeByAdmin(Request $request, int $id_mhs)
+    {
+        abort_unless(auth()->user()->can('pergantian.request'), 403);
+
+        $validated = $request->validate([
+            'alasan' => 'required|string|max:1000',
+        ]);
+
+        $info = DB::transaction(function () use ($validated, $id_mhs) {
+
+            $mahasiswa = Mahasiswa::whereKey($id_mhs)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $bimbingan = Bimbingan::where('id_mhs', $id_mhs)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $bimbingan) {
+                return ['error' => 'Mahasiswa belum memiliki dosen pembimbing.'];
+            }
+
+            if ($this->sudahAcc($id_mhs)) {
+                return ['error' => 'Pergantian pembimbing hanya dapat diajukan sebelum proposal ACC.'];
+            }
+
+            if (PengajuanGantiBimbingan::where('id_mhs', $id_mhs)
+                ->where('status', 'Diajukan')
+                ->exists()) {
+                return ['error' => 'Masih terdapat permohonan yang menunggu keputusan Kaprodi.'];
+            }
+
+            $pengajuan = PengajuanGantiBimbingan::create([
+                'id_mhs' => $id_mhs,
+                'id_dosen_saat_ini' => $bimbingan->id_dosen,
+                'alasan' => $validated['alasan'],
+                'status' => 'Diajukan',
+                'sumber' => 'admin',
+                'requested_by' => auth()->id(),
+            ]);
+
+            return [
+                'id' => $pengajuan->id_pengajuan,
+                'id_prodi' => $mahasiswa->id_prodi,
+                'id_user_mhs' => $mahasiswa->id_user,
+            ];
+
+        }, 3);
+
+        if (isset($info['error'])) {
+            return back()
+                ->withInput()
+                ->with('error', $info['error']);
+        }
+
+        $kaprodi = User::role('kaprodi')
+            ->whereHas('dosen', fn ($query) => $query
+                ->whereNotNull('id_prodi')
+                ->where('id_prodi', $info['id_prodi']))
+            ->get();
+
+        Notification::send($kaprodi, new AktivitasSipolar(
+            'Permohonan pergantian pembimbing',
+            'Admin mengajukan pergantian dosen pembimbing yang memerlukan keputusan Anda.',
+            route('kaprodi.pergantian.show', $info['id'], false)
+        ));
+
+        $mahasiswaUser = User::find($info['id_user_mhs']);
+
+        if ($mahasiswaUser) {
+            $mahasiswaUser->notify(new AktivitasSipolar(
+                'Permohonan pergantian pembimbing',
+                'Admin mengajukan permohonan pergantian dosen pembimbing untuk Anda. Menunggu keputusan Kaprodi.',
+                route('mahasiswa.bimbingan-ganti.create', [], false)
+            ));
+        }
+
+        return redirect()
+            ->route('admin.bimbingan.pengajuan_ganti')
+            ->with('success', $kaprodi->isEmpty()
+                ? 'Permohonan tersimpan, tetapi belum ada Kaprodi aktif untuk menerima notifikasi.'
+                : 'Permohonan berhasil diajukan kepada Kaprodi.');   }    
     public function create()
     {
 
@@ -95,6 +215,8 @@ class PergantianBimbinganController extends Controller {
                 'id_dosen_saat_ini' => $bimbingan->id_dosen,
                 'alasan' => $validated['alasan'],
                 'status' => 'Diajukan',
+                'sumber' => 'mahasiswa',
+                'requested_by' => auth()->id(),
             ]);
 
             return ['id' => $pengajuan->id_pengajuan, 'id_prodi' => $mahasiswa->id_prodi];
@@ -233,7 +355,7 @@ class PergantianBimbinganController extends Controller {
                 'changed_by' => auth()->id(),
                 'alasan' => $item->alasan,
                 'changed_at' => now(),
-                'sumber' => 'mahasiswa',
+                'sumber' => $item->sumber ?? 'mahasiswa',
             ]);
 
             $oldId = $bimbingan->id_dosen;

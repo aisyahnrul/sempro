@@ -66,6 +66,14 @@
                         <dt class="text-xs font-semibold text-slate-500">Tanggal Pengajuan</dt>
                         <dd class="text-sm font-semibold text-slate-800">{{ $pengajuan->created_at?->format('d M Y, H:i') ?? '-' }}</dd>
                     </div>
+                    <div class="grid gap-2 py-3 sm:grid-cols-2 sm:items-start">
+                    <dt class="text-xs font-semibold text-slate-500">
+                        Sumber Pengajuan
+                    </dt>
+                    <dd class="text-sm font-semibold text-slate-800">
+                        {{ $pengajuan->sumber === 'admin' ? 'Admin' : 'Mahasiswa' }}
+                    </dd>
+                    </div>               
                     @if($pengajuan->status === 'Disetujui')
                         <div class="grid gap-2 py-3 sm:grid-cols-2 sm:items-start">
                         <dt class="text-xs font-semibold text-slate-500">Dosen Pengganti yang Disetujui</dt>
@@ -76,7 +84,7 @@
             </section>
 
             <section class="rounded-md border border-slate-200 bg-white px-6 py-6">
-                <p class="text-xs font-semibold text-brand-600">Alasan Mahasiswa</p>
+                <p class="text-xs font-semibold text-brand-600">Alasan Pengajuan</p>
                 <h3 class="mt-2 text-base font-semibold text-brand-900">Dasar Permohonan Pergantian</h3>
                 <div class="mt-4 whitespace-pre-line break-words rounded-md border border-slate-100 bg-slate-50 p-5 text-sm leading-7 text-slate-700">{{ $pengajuan->alasan }}</div>
             </section>

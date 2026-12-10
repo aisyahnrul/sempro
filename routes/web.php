@@ -56,6 +56,19 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/bimbingan/{id_mhs}/detail', [BimbinganController::class, 'detail'])
         ->name('admin.bimbingan.detail')
         ->middleware('can:bimbingan.view.all');
+    Route::get('/admin/bimbingan/{id_mhs}/pergantian', [
+        PergantianBimbinganController::class,
+        'createByAdmin'
+    ])
+        ->name('admin.bimbingan.pergantian.create')
+        ->middleware('can:pergantian.request');
+
+    Route::post('/admin/bimbingan/{id_mhs}/pergantian', [
+        PergantianBimbinganController::class,
+        'storeByAdmin'
+    ])
+        ->name('admin.bimbingan.pergantian.store')
+        ->middleware('can:pergantian.request');
 
     Route::get('/admin/bimbingan/dosen/{id_dosen}', [BimbinganController::class, 'dosenDetail'])
         ->name('admin.bimbingan.dosen_detail')

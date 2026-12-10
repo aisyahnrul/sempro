@@ -29,6 +29,9 @@
                     <tr>
                         <th data-sort class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-medium   text-slate-500">Mahasiswa</th>
                         <th data-sort class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-medium   text-slate-500">Dosen Saat Ini</th>
+                        <th class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-medium text-slate-500">
+                            Sumber Pengajuan
+                        </th>
                         <th data-sort class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-medium   text-slate-500">Alasan</th>
                         <th class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-medium   text-slate-500">Status</th>
                         <th class="whitespace-nowrap px-4 py-3.5 text-left text-[11px] font-medium   text-slate-500">Aksi</th>
@@ -48,7 +51,9 @@
                             <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm text-slate-700">
                                 {{ $item->dosenSaatIni->nama ?? '-' }}
                             </td>
-
+                            <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm">
+                                {{ $item->sumber === 'admin' ? 'Admin' : 'Mahasiswa' }}
+                            </td>
                             <td class="border-t border-slate-100 px-4 py-4 align-middle text-sm text-slate-700">
                                 {{ $item->alasan }}
                             </td>

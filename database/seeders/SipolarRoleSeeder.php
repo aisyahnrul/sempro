@@ -17,7 +17,7 @@ class SipolarRoleSeeder extends Seeder {
         ];
         foreach ($permissions as $name) { Permission::firstOrCreate(['name'=>$name,'guard_name'=>'web']); }
         $map = [
-            'admin'=>['users.manage','bimbingan.record','bimbingan.view.all','pergantian.monitor','jadwal.manage','monitoring.view'],
+            'admin'=>['users.manage','bimbingan.record','bimbingan.view.all','pergantian.monitor','pergantian.request','jadwal.manage','monitoring.view'],
             'kaprodi'=>['bimbingan.view.all','pergantian.monitor','pergantian.decide','monitoring.view'],
             'dosen'=>['proposal.review','proposal.approve', 'bimbingan.view.own'],
             'mahasiswa'=>['pergantian.request','proposal.submit','jadwal.view.own'],
