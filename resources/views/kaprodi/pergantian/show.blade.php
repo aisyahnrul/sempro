@@ -113,7 +113,7 @@
                         @csrf
                         @method('PUT')
                         <div>
-                            <label for="id_dosen_baru" class="mb-2 block text-xs font-semibold text-slate-700">Dosen Pengganti <span class="text-rose-500">*</span></label>
+                            <label for="id_dosen_baru" class="mb-2 block text-xs font-semibold text-slate-700">Dosen Pengganti </label>
                             <select id="id_dosen_baru" name="id_dosen_baru" required
                                     class="w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100">
                                 <option value="">-- Pilih dosen pengganti --</option>
@@ -152,7 +152,7 @@
                         @csrf
                         @method('PUT')
                         <div>
-                            <label for="catatan_tolak" class="mb-2 block text-xs font-semibold text-slate-700">Alasan Penolakan <span class="text-rose-500">*</span></label>
+                            <label for="catatan_tolak" class="mb-2 block text-xs font-semibold text-slate-700">Alasan Penolakan </label>
                             <textarea id="catatan_tolak" name="catatan_prodi" rows="3" maxlength="1000" required placeholder="Jelaskan alasan permohonan ditolak..."
                                       class="w-full resize-y rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-100">{{ old('catatan_prodi') }}</textarea>
                         </div>
