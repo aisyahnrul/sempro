@@ -120,7 +120,7 @@ class PergantianBimbinganController extends Controller {
             return [
                 'id' => $pengajuan->id_pengajuan,
                 'id_prodi' => $mahasiswa->id_prodi,
-                'id_user_mhs' => $mahasiswa->id_user,
+                // 'id_user_mhs' => $mahasiswa->id_user,
             ];
 
         }, 3);
@@ -142,17 +142,6 @@ class PergantianBimbinganController extends Controller {
             'Admin mengajukan pergantian dosen pembimbing yang memerlukan keputusan Anda.',
             route('kaprodi.pergantian.show', $info['id'], false)
         ));
-
-        $mahasiswaUser = User::find($info['id_user_mhs']);
-
-        if ($mahasiswaUser) {
-            $mahasiswaUser->notify(new AktivitasSipolar(
-                'Permohonan pergantian pembimbing',
-                'Admin mengajukan permohonan pergantian dosen pembimbing untuk Anda. Menunggu keputusan Kaprodi.',
-                route('mahasiswa.bimbingan-ganti.create', [], false)
-            ));
-        }
-
         return redirect()
             ->route('admin.bimbingan.pengajuan_ganti')
             ->with('success', $kaprodi->isEmpty()
@@ -178,13 +167,15 @@ class PergantianBimbinganController extends Controller {
 
         $riwayat = PengajuanGantiBimbingan::with(['dosenSaatIni', 'dosenBaru'])
             ->where('id_mhs', $mahasiswa->id_mhs)
+            ->where('sumber', 'mahasiswa')
             ->orderByDesc('created_at')
             ->get();
 
+        $pengajuanMahasiswaAktif = $riwayat->contains('status', 'Diajukan');
         $sudahAcc = $this->sudahAcc($mahasiswa->id_mhs);
 
         return view('mahasiswa.bimbingan-ganti.create', compact(
-            'mahasiswa', 'bimbingan', 'pengajuanAktif', 'riwayat', 'sudahAcc'
+            'mahasiswa', 'bimbingan', 'pengajuanAktif', 'riwayat', 'sudahAcc', 'pengajuanMahasiswaAktif'
         ));
     }
     public function store(Request $request)
@@ -358,7 +349,7 @@ class PergantianBimbinganController extends Controller {
                 'sumber' => $item->sumber ?? 'mahasiswa',
             ]);
 
-            $oldId = $bimbingan->id_dosen;
+            // $oldId = $bimbingan->id_dosen;
             $bimbingan->update([
                 'id_dosen' => $new->id_dosen,
                 'assigned_by' => auth()->id(),
@@ -374,7 +365,7 @@ class PergantianBimbinganController extends Controller {
 
             return [
                 'mhs' => $mhs->id_user,
-                'old' => $oldId,
+                // 'old' => $oldId,
                 'new' => $new->id_user,
                 'prodi' => $mhs->id_prodi,
             ];
@@ -384,20 +375,21 @@ class PergantianBimbinganController extends Controller {
         $mahasiswa = User::find($info['mhs']);
         if ($mahasiswa) {
             $mahasiswa->notify(new AktivitasSipolar(
-                'Pergantian pembimbing disetujui',
-                'Pembimbing Anda telah berubah.',
+                'Pembaruan penugasan pembimbing',
+                'Pembimbing Anda telah berubah. Silakan lihat pembimbing aktif Anda.',
                 route('mahasiswa.bimbingan-ganti.create', [], false)
             ));
         }
 
-        $dosen = User::where('id_user', $info['new'])
-            ->orWhereHas('dosen', fn ($query) => $query->where('id_dosen', $info['old']))
-            ->get();
-        Notification::send($dosen, new AktivitasSipolar(
-            'Perubahan penugasan pembimbing',
-            'Ada perubahan penugasan mahasiswa bimbingan.',
-            route('dosen.bimbingan.index', [], false)
-        ));
+        $dosen = User::find($info['new']);
+
+        if ($dosen) {
+            $dosen->notify(new AktivitasSipolar(
+                'Penugasan mahasiswa bimbingan',
+                'Terdapat penugasan mahasiswa bimbingan baru pada akun Anda.',
+                route('dosen.bimbingan.index', [], false)
+            ));
+        }
 
         Notification::send(User::role('admin')->get(), new AktivitasSipolar(
             'Pergantian pembimbing disetujui',
@@ -414,7 +406,7 @@ class PergantianBimbinganController extends Controller {
         $this->prodiIds();
         $data = $request->validate(['catatan_prodi' => 'required|string|max:1000']);
 
-        $userId = DB::transaction(function () use ($id_pengajuan, $data) {
+        $info = DB::transaction(function () use ($id_pengajuan, $data) {
             $item = PengajuanGantiBimbingan::whereKey($id_pengajuan)
                 ->lockForUpdate()->firstOrFail();
             $this->authorized($item);
@@ -439,10 +431,16 @@ class PergantianBimbinganController extends Controller {
                 'catatan_prodi' => $data['catatan_prodi'],
             ]);
 
-            return $item->mahasiswa->id_user;
-        }, 3);
+            return [
+                'mhs' => $item->mahasiswa->id_user,
+                'sumber' => $item->sumber,
+            ];
+            }, 3);
 
-        $mahasiswa = User::find($userId);
+            $mahasiswa = $info['sumber'] === 'mahasiswa'
+                ? User::find($info['mhs'])
+                : null;
+
         if ($mahasiswa) {
             $mahasiswa->notify(new AktivitasSipolar(
                 'Pergantian pembimbing ditolak',

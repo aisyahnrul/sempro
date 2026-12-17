@@ -1,9 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Ubah Password')
-@section('page-title', 'Ubah Password')
-@section('page-subtitle', 'Perbarui kata sandi akun Anda')
-
+@section('title', 'Pengaturan Akun')
+@section('page-title', 'Pengaturan Akun')
+@section('page-subtitle', 'Kelola email dan kata sandi akun Anda')
 @section('content')
 
 @if(auth()->user()->must_change_password)
@@ -37,6 +36,28 @@
 
         @csrf
         @method('PUT')
+
+        @if(auth()->user()->must_change_password && blank(auth()->user()->email))
+            <div class="mb-5 space-y-2">
+                <label for="email"
+                    class="mb-1 block text-sm font-medium text-slate-600">
+                    Alamat Email
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ old('email') }}"
+                    placeholder="nama@email.com"
+                    required
+                    class="w-full rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100">
+
+                <p class="text-xs leading-relaxed text-slate-500">
+                    Email digunakan untuk menerima notifikasi SIPOLAR.
+                </p>
+            </div>
+        @endif
 
         <div class="mb-5 space-y-2">
             <label for="current_password" class="mb-1 block text-sm font-medium text-slate-600">
@@ -90,5 +111,86 @@
     </form>
 
 </div>
+
+    @if(!auth()->user()->must_change_password)
+
+    <div class="mt-5 max-w-[680px] rounded-md border border-line bg-white p-5 sm:p-7">
+
+        <h2 class="mb-2 text-base font-semibold text-slate-800">
+            Pengaturan Email
+        </h2>
+
+        <p class="mb-5 text-sm text-slate-500">
+            Lengkapi alamat email untuk menerima notifikasi SIPOLAR.
+        </p>
+
+        @if(auth()->user()->hasVerifiedEmail())
+            <div class="mb-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                Email sudah terverifikasi.
+            </div>
+        @elseif(filled(auth()->user()->email))
+            <div class="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                Email belum terverifikasi.
+            </div>
+        @endif
+
+        <form action="{{ route('email.update') }}" method="POST">
+            @csrf
+            @method('PUT')
+
+            <div class="mb-5 space-y-2">
+                <label for="account_email"
+                    class="block text-sm font-medium text-slate-600">
+                    Alamat Email
+                </label>
+
+                <input
+                    type="email"
+                    id="account_email"
+                    name="email"
+                    value="{{ old('email', auth()->user()->email) }}"
+                    required
+                    class="w-full rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-400">
+            </div>
+
+            <div class="mb-5 space-y-2">
+                <label for="email_current_password"
+                    class="block text-sm font-medium text-slate-600">
+                    Password Saat Ini
+                </label>
+
+                <input
+                    type="password"
+                    id="email_current_password"
+                    name="current_password"
+                    required
+                    autocomplete="current-password"
+                    class="w-full rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-400">
+            </div>
+
+            <button type="submit"
+                    class="rounded-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+                Simpan Email
+            </button>
+        </form>
+
+        @if(filled(auth()->user()->email) && !auth()->user()->hasVerifiedEmail())
+
+            <form action="{{ route('verification.send') }}"
+                method="POST"
+                class="mt-4">
+                @csrf
+
+                <button type="submit"
+                        class="text-sm font-semibold text-violet-700">
+                    Kirim Ulang Email Verifikasi
+                </button>
+            </form>
+
+        @endif
+
+    </div>
+
+    @endif
 
 @endsection

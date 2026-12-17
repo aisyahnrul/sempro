@@ -158,7 +158,7 @@
             @endforeach
             <p class="mb-2 mt-5 px-3 text-xs font-medium text-brand-200">Akun</p>
             <a href="{{ route('password.edit') }}" @if(request()->routeIs('password.*')) aria-current="page" @endif class="group flex items-center gap-2 rounded-md px-2 py-2 text-[13px] font-medium transition-colors {{ request()->routeIs('password.*') ? 'bg-brand-700 text-white' : 'text-brand-100 hover:bg-white/10 hover:text-white' }}">
-                <svg class="size-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>Ubah Password
+                <svg class="size-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>Pengaturan Akun
             </a>
         </nav>
         <div class="relative shrink-0 border-t border-white/10 px-2 py-2">

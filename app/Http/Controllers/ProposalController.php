@@ -9,6 +9,9 @@ use App\Models\ProposalVer;
 use App\Models\Review;
 use App\Models\StatusHistori;
 use Illuminate\Http\Request;
+use App\Models\User;
+use App\Notifications\AktivitasSipolar;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
 
 class ProposalController extends Controller
@@ -27,6 +30,25 @@ class ProposalController extends Controller
         );
     }
 
+    private function notifikasiPembimbing(
+        Mahasiswa $mahasiswa,
+        string $judul,
+        string $pesan
+    ): void {
+        $bimbingan = $mahasiswa->bimbingan()
+            ->with('dosen.user')
+            ->first();
+
+        $dosenUser = $bimbingan?->dosen?->user;
+
+        if ($dosenUser) {
+            $dosenUser->notify(new AktivitasSipolar(
+                $judul,
+                $pesan,
+                route('dosen.bimbingan.index', [], false)
+            ));
+        }
+    }
     // Pengajuan dan revisi mahasiswa.
     public function index(){
         $mahasiswa = $this->mahasiswaSendiri();
@@ -119,7 +141,11 @@ class ProposalController extends Controller
                 'note' => 'Pengajuan proposal awal.',
             ]);
         });
-
+        $this->notifikasiPembimbing(
+            $mahasiswa,
+            'Pengajuan proposal baru',
+            'Mahasiswa bimbingan Anda telah mengajukan proposal yang perlu ditinjau.'
+        );
         return redirect()
             ->route('mahasiswa.proposal.index')
             ->with('success', 'Proposal berhasil diajukan.');
@@ -204,7 +230,11 @@ class ProposalController extends Controller
                 'note' => 'Mahasiswa mengunggah proposal hasil revisi versi ' . $versiBaru . '.',
             ]);
         });
-
+        $this->notifikasiPembimbing(
+            $mahasiswa,
+            'Proposal revisi diterima',
+            'Mahasiswa bimbingan Anda telah mengunggah proposal hasil revisi untuk ditinjau kembali.'
+        );
         return redirect()
             ->route('mahasiswa.proposal.index')
             ->with('success', 'Proposal revisi berhasil diunggah.');
@@ -325,7 +355,39 @@ class ProposalController extends Controller
                 'note' => $note,
             ]);
         });
+        // $this->notifikasiPembimbing(
+        //     $mahasiswa,
+        //     'Proposal revisi diterima',
+        //     'Mahasiswa bimbingan Anda telah mengunggah proposal hasil revisi untuk ditinjau kembali.'
+        // );
+        $mahasiswaUser = $proposal->mahasiswa->user;
 
+        if ($validated['action'] === 'revisi') {
+            if ($mahasiswaUser) {
+                $mahasiswaUser->notify(new AktivitasSipolar(
+                    'Proposal memerlukan revisi',
+                    'Dosen pembimbing telah memberikan catatan perbaikan proposal.',
+                    route('mahasiswa.proposal.revisi', [], false)
+                ));
+            }
+        } else {
+            if ($mahasiswaUser) {
+                $mahasiswaUser->notify(new AktivitasSipolar(
+                    'Proposal disetujui',
+                    'Proposal Anda telah disetujui oleh dosen pembimbing dan menunggu penjadwalan SEMPRO.',
+                    route('mahasiswa.proposal.index', [], false)
+                ));
+            }
+
+            Notification::send(
+                User::role('admin')->get(),
+                new AktivitasSipolar(
+                    'Proposal siap dijadwalkan',
+                    'Terdapat proposal yang telah disetujui dan siap dijadwalkan.',
+                    route('admin.jadwal.index', [], false)
+                )
+            );
+        }
         $pesan = $validated['action'] === 'revisi'
             ? 'Proposal dikembalikan untuk revisi.'
             : 'Proposal berhasil disetujui.';
