@@ -15,7 +15,9 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        $this->call([SipolarRoleSeeder::class,
+        $this->call([
+            SipolarRoleSeeder::class,
+            SipolarSnapshotSeeder::class,
         ]);
     }
 }
