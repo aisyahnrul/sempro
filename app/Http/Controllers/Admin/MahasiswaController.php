@@ -79,6 +79,7 @@ class MahasiswaController extends Controller
                 'id_prodi' => $validated['id_prodi'],
                 'semester_studi' => $validated['semester_studi']
             ]);
+            return $account['password'];
         });
 
         return redirect()

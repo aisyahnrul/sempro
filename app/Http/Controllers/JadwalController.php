@@ -7,6 +7,7 @@ use App\Models\Jadwal;
 use App\Models\Mahasiswa;
 use App\Models\Proposal;
 use App\Models\StatusHistori;
+use App\Notifications\AktivitasSipolar;
 use Illuminate\Support\Facades\DB;
 
 class JadwalController extends Controller
@@ -38,6 +39,8 @@ class JadwalController extends Controller
         $proposal = Proposal::with('mahasiswa')->where('status', 'Disetujui')->findOrFail($id);
         return view('admin.jadwal.create', compact('proposal'));
     }
+
+
 
     public function store(Request $request, $id)
     {
@@ -79,6 +82,16 @@ class JadwalController extends Controller
                 'note' => 'Seminar proposal telah dijadwalkan.',
             ]);
         });
+
+        $mahasiswaUser = $proposal->mahasiswa?->user;
+
+        if ($mahasiswaUser) {
+            $mahasiswaUser->notify(new AktivitasSipolar(
+                'Jadwal SEMPRO tersedia',
+                'Jadwal seminar proposal Anda telah ditetapkan. Silakan lihat informasi jadwal melalui SIPOLAR.',
+                route('mahasiswa.jadwal.index', [], false)
+            ));
+        }
 
         return redirect()
             ->route('admin.jadwal.index')

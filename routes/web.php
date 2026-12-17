@@ -23,13 +23,33 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/ubah-password', [PasswordController::class, 'edit'])
-        ->name('password.edit');
 
-    Route::put('/ubah-password', [PasswordController::class, 'update'])
-        ->name('password.update');
+Route::middleware('auth')->group(function () {
+
+    Route::get('/ubah-password', [
+        PasswordController::class, 'edit'
+    ])->name('password.edit');
+
+    Route::put('/ubah-password', [
+        PasswordController::class, 'update'
+    ])->name('password.update');
+
+    Route::put('/akun/email', [
+        PasswordController::class, 'updateEmail'
+    ])->middleware('throttle:3,1')
+      ->name('email.update');
+
+    Route::get('/email/verify/{id}/{hash}', [
+        PasswordController::class, 'verifyEmail'
+    ])->middleware(['signed', 'throttle:6,1'])
+      ->name('verification.verify');
+
+    Route::post('/email/verification-notification', [
+        PasswordController::class, 'resendVerification'
+    ])->middleware('throttle:3,1')
+      ->name('verification.send');
 });
+
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.proses');
